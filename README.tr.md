@@ -115,12 +115,12 @@ birlikte yerel geçmişte tutulur; aradığınızı kolayca bulursunuz.
 - **Görünür alan**: ekranda şu an görünen.
 - **Tam sayfa**: sayfayı kaydırır ve parçaları tek görüntüde birleştirir. Sabit başlıklar ve yan menüler bir kez en üstte,
   alt barlar bir kez en altta görünür; yapışkan başlıklar kendi yerinde kalır. Yalnız içerik alanı kayan web uygulamaları,
-  çevresindeki menü ve çubuklarla birlikte eksiksiz yakalanır. Tembel yüklenen görseller ve kaydırdıkça gelen içerik dahildir. Çok uzun sayfalar 32.000 pikselde (çok geniş görüntülerde daha
+  çevresindeki menü ve çubuklarla birlikte eksiksiz yakalanır. Tembel yüklenen görseller ve kaydırdıkça gelen içerik dahildir; pencereden geniş sayfalar tüm eniyle alınır. Çok uzun sayfalar 32.000 pikselde (çok geniş görüntülerde daha
   az) kesilir; düzenleyici bunu bildirir.
 - **Bölge**: bir dikdörtgen sürükleyin; boyutu sürüklerken görünür. İmleci üst ya da alt kenarda tutarsanız sayfa kayar
   ve bölge ekrandan uzun olabilir. Esc iptal eder.
 - **Öğe**: fareyi sayfada gezdirin, vurgulanan öğeye tıklayın; tam olarak o öğenin kutusu yakalanır. ↑ üst öğeyi seçer,
-  ↓ geri iner, Enter yakalar. Ekrandan uzun öğeler de tamamıyla yakalanır.
+  ↓ geri iner, Enter yakalar. Ekrandan uzun öğeler, kendi içinde kayan bir alanda olsalar da tamamıyla yakalanır.
 
 İsteğe bağlı **gecikme** (3, 5 ya da 10 saniye, araç çubuğu simgesinde geri sayılır), görünür alan ve tam sayfa
 yakalamasından önce bir menüyü ya da ipucunu açmanız için zaman tanır.
@@ -218,6 +218,7 @@ Chrome kendi sayfalarının (`chrome://`, Chrome Web Store, diğer uzantılar) y
 - **Veri toplanmaz.** Analitik, telemetri, hesap ya da sunucu yok. CaptureHub hiçbir ağ isteği yapmaz.
 - **Yakalamalar yerelde kalır**: uzantının IndexedDB deposunda, sayfalarının adresi ve başlığıyla. Ayarlar
   `chrome.storage.local` içindedir. Uzantıyı kaldırmak ikisini de siler.
+- **Gizli pencere yakalamaları geçicidir**: geçmişte görünmez, adresi ve başlığı yazılmaz, düzenleyici sekmesi kapanınca silinir.
 - **En az izin**; tüm sitelere erişim yok:
 
 | İzin | Neden |

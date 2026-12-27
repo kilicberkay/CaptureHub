@@ -28,6 +28,11 @@
             shadow: () => `${bands}<div id="host"></div>`,
             transition: () => `${bands}<div class="bar" style="position:fixed;transition:all .6s"></div>`,
             wide: () => `<div style="width:2000px">${bands}</div>`,
+            // Sağdan sola ve yatay taşan sayfa: sol 800 px mor
+            wideRtl: () => {
+                document.documentElement.dir = 'rtl';
+                return '<div style="width:2000px;height:900px;background:linear-gradient(to right,#800080 800px,#008080 800px)"></div>';
+            },
             // Görünümden uzun öğe (900-2400) ve sabit başlık
             covered: () => `<div style="height:900px"></div><div style="height:1500px;background:#00aa00"></div><div style="height:900px"></div>
                 <div class="bar" style="position:fixed;z-index:9"></div>`

@@ -37,11 +37,14 @@ var CaptureStore = (() => {
         });
     }
 
+    // Disk dolunca Chrome'un teknik iletisi yerine çevrilebilir anahtar verilir
+    const failure = (error) => (error && error.name === 'QuotaExceededError' ? new Error('errStorage') : error);
+
     function done(tx) {
         return new Promise((resolve, reject) => {
             tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-            tx.onabort = () => reject(tx.error);
+            tx.onerror = () => reject(failure(tx.error));
+            tx.onabort = () => reject(failure(tx.error));
         });
     }
 
@@ -125,11 +128,22 @@ var CaptureStore = (() => {
         await done(tx);
     }
 
-    // En yeni başta
+    // En yeni başta; gizli pencereden yapılanlar listelenmez
     async function list() {
         const db = await open();
         const rows = await request(db.transaction('meta').objectStore('meta').getAll());
-        return rows.reverse();
+        return rows.filter((row) => !row.private).reverse();
+    }
+
+    async function getMeta(id) {
+        const db = await open();
+        return request(db.transaction('meta').objectStore('meta').get(id));
+    }
+
+    async function removePrivate() {
+        const db = await open();
+        const rows = await request(db.transaction('meta').objectStore('meta').getAll());
+        for (const row of rows) if (row.private) await remove(row.id);
     }
 
     // Sınırı aşan eski kayıtlar ve kaydı kalmamış artık veriler (eski sürümde silinip geri yazılmış düzenlemeler) silinir
@@ -175,7 +189,7 @@ var CaptureStore = (() => {
         await done(tx);
     }
 
-    return { save, get, list, update, trim, remove, clear, makeThumb, getThumb, getEdits, saveEdits, clearEdits };
+    return { save, get, getMeta, list, removePrivate, update, trim, remove, clear, makeThumb, getThumb, getEdits, saveEdits, clearEdits };
 })();
 
 if (typeof module !== 'undefined') module.exports = CaptureStore;

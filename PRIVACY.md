@@ -22,6 +22,9 @@ designed so that your captures stay on your device.
   you can tell captures apart in the history. This information stays in the same local storage as the capture and is
   deleted with it. If you download a capture, the browser's download id is stored too, so the history can show the
   file in its folder.
+- **Keeps incognito captures only while you edit them.** If you allow CaptureHub in incognito windows, a capture made there
+  is stored without the page address and title, is not listed in the history, and is deleted when you close its editor tab
+  (or at the next browser start if the browser closed first). Files you download stay where you saved them.
 - **Acts only when you ask.** CaptureHub captures a page when you choose a capture mode in its toolbar popup or in
   the toolbar icon's right-click menu, or press a shortcut. It reads the page only to measure it, scroll it for full page captures, and draw the
   selection overlay for region and element capture.

@@ -8,18 +8,21 @@ All notable changes to CaptureHub are documented here. The format follows
 ### Fixed
 - Full page capture of web apps: pages inside a fixed shell are no longer blank, pages that scroll in `body` or with smooth scrolling are no longer black or shifted, and a page whose window scrolls by a few pixels no longer hides the area that really scrolls.
 - Content that is added while scrolling is part of a full page capture.
+- Pages wider than the window are captured at full width.
+- An element that continues inside a scrolling area is captured in full, and holding a region selection at the edge scrolls that area in web apps.
 - Sticky headings and sidebars appear once, in their own place. Fixed headers inside open shadow roots, or with a CSS transition, no longer repeat. Horizontal scrollbars stay out of the image.
 - Starting a capture while another one runs no longer breaks both. Switching tabs during a capture cancels it instead of mixing in the other tab.
 - Element and region captures taller than the screen are no longer covered by a fixed header.
 - Region selection works while a page has a modal dialog open; element selection reaches into open shadow roots.
 - A failed region or element capture shows its reason on the toolbar icon.
-- On the Chrome Web Store, the message now says that the page cannot be captured, instead of a general failure.
+- On the Chrome Web Store, the message now says that the page cannot be captured, instead of a general failure. A full disk is reported as such.
 - Pixelation and line widths no longer change after cropping or rotating. Before, cropping could make pixelated text easier to read.
 - Edits are no longer written back for a capture that was deleted while its editor was open; leftovers from earlier versions are removed at the next capture.
 - Undo keeps less image data in memory for very long captures.
 - History search treats Turkish İ, I, ı and i as the same letter.
 
 ### Changed
+- Captures made in incognito windows are stored without address and title, stay out of the history and are deleted when the editor tab closes.
 - Full page captures of web apps include the menu and the top and bottom bars around the scrolling area.
 - The default region shortcut is now Alt+Shift+S; current Chromium versions do not assign Alt+Shift+R. Chrome keeps the shortcuts of existing installs, so check **Settings → Shortcuts** after updating.
 - New store images and listing texts in 15 languages.

@@ -424,7 +424,7 @@ async function saveEdits() {
     try {
         await saving;
     } catch (error) {
-        setStatus(CaptureI18n.t('saveFailed', { error: error.message }));
+        setStatus(CaptureI18n.t('saveFailed', { error: CaptureI18n.t(error.message) }));
     } finally {
         saving = null;
     }
@@ -940,7 +940,7 @@ async function init() {
     state.id = id;
     const blob = await CaptureStore.get(id);
     if (!blob) return setStatus(CaptureI18n.t('notFound'));
-    const meta = (await CaptureStore.list()).find((row) => row.id === id);
+    const meta = await CaptureStore.getMeta(id);
     state.mode = meta ? meta.mode : '';
     const sourceUrl = meta && meta.url ? meta.url : '';
     state.host = CaptureGeometry.siteName(sourceUrl);

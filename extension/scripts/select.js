@@ -70,19 +70,40 @@
     }
 
     // Katman kalktıktan sonra, bir kare boyandıktan sonra yakalama istenir; yoksa karartma görüntüye girebilir.
-    // pageRect sayfa koordinatındadır (DOMRect değil, düz nesne).
-    function finish(pageRect) {
+    // pageRect sayfa koordinatındadır (DOMRect değil, düz nesne). scroller: seçimin gizli kısmı bu alanda kaydırılarak alınır.
+    function finish(pageRect, scroller = null) {
         cleanup();
+        window.__capturehubScroller = scroller;
+        const container = scroller && inScroller(scroller, pageRect);
         if (pageRect.width < 4 || pageRect.height < 4) return;
         requestAnimationFrame(() => setTimeout(() => {
             chrome.runtime.sendMessage({
                 action: 'region-selected',
                 mode: elementMode ? 'element' : 'region',
-                rect: pageRect,
+                rect: container ? { ...pageRect, height: container.height } : pageRect,
+                container,
                 scroll: { x: window.scrollX, y: window.scrollY },
                 viewport: { width: window.innerWidth, height: window.innerHeight }
             }).catch(() => {});
         }, 100));
+    }
+
+    // Sayfa koordinatındaki dikdörtgenin, kayan alanın içerik koordinatındaki karşılığı; alanın üstüne taşan kısım atılır
+    function inScroller(scroller, rect) {
+        const box = scroller.getBoundingClientRect();
+        const y = rect.y - window.scrollY - box.top - scroller.clientTop + scroller.scrollTop;
+        const top = Math.max(0, y);
+        return { x: rect.x - window.scrollX - box.left - scroller.clientLeft, y: top, width: rect.width, height: rect.height - (top - y) };
+    }
+
+    // Öğenin bir kısmı kendi içinde kayan bir alanda gizliyse o alan verilir
+    function finishElement(el) {
+        const rect = toPage(el.getBoundingClientRect());
+        const scroller = getComputedStyle(el).position === 'fixed' ? null
+            : CaptureGeometry.scrollerOf(el.assignedSlot || el.parentElement || el.getRootNode().host);
+        const inside = scroller && inScroller(scroller, rect);
+        const hidden = inside && (inside.y < scroller.scrollTop - 1 || inside.y + inside.height > scroller.scrollTop + scroller.clientHeight + 1);
+        finish(rect, hidden ? scroller : null);
     }
 
     function toPage(rect) {
@@ -119,7 +140,7 @@
             } else if (event.key === 'ArrowDown' && below.length) {
                 hovered = below.pop();
             } else if (event.key === 'Enter') {
-                return finish(toPage(hovered.getBoundingClientRect()));
+                return finishElement(hovered);
             }
             show();
         }, true);
@@ -136,17 +157,29 @@
             event.preventDefault();
             event.stopPropagation();
             const target = (below.length && hovered) || CaptureGeometry.elementAt(event.clientX, event.clientY) || hovered;
-            if (target) finish(toPage(target.getBoundingClientRect()));
+            if (target) finishElement(target);
             else cleanup();
         }, true);
     } else {
         // Başlangıç sayfa koordinatında tutulur: sayfa kayınca seçim de büyür
         let start = null;
         let pointer = null;
-        const current = () => CaptureGeometry.normalizeRect(start.x, start.y, pointer.x + window.scrollX, pointer.y + window.scrollY);
+        // Pencere neredeyse hiç kaymıyorsa (web uygulamaları) kenarda bekleyince imlecin altındaki büyük alan kaydırılır
+        let scroller = null;
+        let startTop = 0;
+        const scrollTop = () => (scroller ? scroller.scrollTop : window.scrollY);
+        const findScroller = (event) => {
+            const root = document.scrollingElement || document.documentElement;
+            if (root.scrollHeight - root.clientHeight >= root.clientHeight * 0.25) return null;
+            overlay.style.pointerEvents = 'none';
+            const found = CaptureGeometry.scrollerOf(CaptureGeometry.elementAt(event.clientX, event.clientY));
+            overlay.style.pointerEvents = 'auto';
+            return found && found.clientHeight >= window.innerHeight * 0.5 ? found : null;
+        };
+        const current = () => CaptureGeometry.normalizeRect(start.x, start.y, pointer.x + window.scrollX, pointer.y + scrollTop());
         const showCurrent = () => {
             const rect = current();
-            showRect({ ...rect, x: rect.x - window.scrollX, y: rect.y - window.scrollY });
+            showRect({ ...rect, x: rect.x - window.scrollX, y: rect.y - scrollTop() });
         };
         // İmleç üst ya da alt kenardayken sayfa her karede biraz kayar
         const tick = () => {
@@ -154,13 +187,15 @@
             const step = pointer.y < EDGE ? -Math.ceil(((EDGE - pointer.y) / EDGE) * MAX_SCROLL_STEP)
                 : pointer.y > window.innerHeight - EDGE ? Math.ceil(((pointer.y - window.innerHeight + EDGE) / EDGE) * MAX_SCROLL_STEP) : 0;
             if (step) {
-                window.scrollBy({ top: step, behavior: 'instant' });
+                (scroller || window).scrollBy({ top: step, behavior: 'instant' });
                 showCurrent();
             }
             autoScroll = requestAnimationFrame(tick);
         };
         listen(overlay, 'pointerdown', (event) => {
-            start = { x: event.clientX + window.scrollX, y: event.clientY + window.scrollY };
+            scroller = findScroller(event);
+            startTop = scrollTop();
+            start = { x: event.clientX + window.scrollX, y: event.clientY + startTop };
             pointer = { x: event.clientX, y: event.clientY };
             overlay.setPointerCapture(event.pointerId);
             box.style.display = 'block';
@@ -177,7 +212,7 @@
             pointer = { x: event.clientX, y: event.clientY };
             const rect = current();
             start = null;
-            finish(rect);
+            finish({ ...rect, y: rect.y - scrollTop() + window.scrollY }, scroller && scroller.scrollTop !== startTop ? scroller : null);
         });
     }
 })();

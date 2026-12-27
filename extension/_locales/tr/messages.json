@@ -32,6 +32,9 @@
   "errTabChanged": {
     "message": "Aktif sekme değişti, yakalama iptal edildi."
   },
+  "errStorage": {
+    "message": "Diskte yeterli yer yok. Yer açın ya da geçmişten yakalama silin."
+  },
   "captureFailed": {
     "message": "Yakalama başlatılamadı."
   }

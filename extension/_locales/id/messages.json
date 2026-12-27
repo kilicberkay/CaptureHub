@@ -32,6 +32,9 @@
   "errTabChanged": {
     "message": "Tab aktif berubah, tangkapan dibatalkan."
   },
+  "errStorage": {
+    "message": "Ruang disk tidak cukup. Kosongkan ruang atau hapus tangkapan dari riwayat."
+  },
   "captureFailed": {
     "message": "Tangkapan gagal dimulai."
   }

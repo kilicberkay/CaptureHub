@@ -32,6 +32,9 @@
   "errTabChanged": {
     "message": "活动标签页已更改，已取消截图。"
   },
+  "errStorage": {
+    "message": "磁盘空间不足。请释放空间，或从历史记录中删除截图。"
+  },
   "captureFailed": {
     "message": "无法开始截图。"
   }

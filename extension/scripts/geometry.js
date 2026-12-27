@@ -71,6 +71,20 @@ var CaptureGeometry = (() => {
         return el;
     }
 
+    // Öğeyi içeren en yakın dikey kaydırılabilir alan (from'un kendisi dahil); sayfanın kendisi kayıyorsa null.
+    // Sabit (fixed) öğe dışındaki alanla birlikte kaymaz.
+    function scrollerOf(from) {
+        const root = document.documentElement;
+        for (let el = from; el && el !== root; el = el.assignedSlot || el.parentElement || el.getRootNode().host) {
+            const { overflowY, position } = getComputedStyle(el);
+            // html'de overflow yoksa body'nin taşması pencereye aittir
+            const isViewport = el === document.scrollingElement || (el === document.body && getComputedStyle(root).overflowY === 'visible');
+            if (!isViewport && /(auto|scroll)/.test(overflowY) && el.scrollHeight - el.clientHeight > 1) return el;
+            if (position === 'fixed') return null;
+        }
+        return null;
+    }
+
     // Satır içi stilleri !important ile geçersiz kılar; eski değerleri (öncelikleriyle) geri yükleyen işlevi döndürür
     function overrideStyle(el, styles) {
         const old = Object.keys(styles).map((name) => [name, el.style.getPropertyValue(name), el.style.getPropertyPriority(name)]);
@@ -217,7 +231,7 @@ var CaptureGeometry = (() => {
     }
 
     return {
-        normalizeRect, clampRect, scaleRect, planRange, maxCanvasHeight, fixedShown, deepElements, elementAt, overrideStyle,
+        normalizeRect, clampRect, scaleRect, planRange, maxCanvasHeight, fixedShown, deepElements, elementAt, scrollerOf, overrideStyle,
         itemBounds, hitItem, handlesOf, translateItem, moveHandle, rotateItem, scaleItem, nextNumber, fileName, siteName, foldText, dimensions
     };
 })();

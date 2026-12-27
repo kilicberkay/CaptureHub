@@ -51,6 +51,10 @@ flowchart LR
 - The settings backup holds only `CaptureSettings.KEYS`. Importing validates every value; if one is invalid, nothing
   is written.
 - Calls to `captureVisibleTab` are spaced by `CAPTURE_INTERVAL_MS` (Chrome allows two per second).
+- When part of a selected element or region is hidden inside a scrolling area, `select.js` leaves that area in
+  `window.__capturehubScroller` and sends the rectangle in its coordinates; `captureFullPage` then scrolls only that area.
+- Pages wider than the window are captured in columns for each row. Overflow up to 5% is ignored.
+- Incognito captures are saved with `private: true`: `list` skips them and `tabs.onRemoved` deletes them.
 - One capture runs at a time (`exclusive`), and `captureVisible` checks before and after each shot that the tab is still
   active; otherwise the capture is cancelled.
 - Page styles changed for a capture go through `CaptureGeometry.overrideStyle`, which returns the undo function;

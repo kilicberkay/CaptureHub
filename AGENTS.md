@@ -7,7 +7,7 @@ metin, bulanıklaştırma, numara, vurgu, kırpma, geri al/yinele; hazır + öze
 ayar yedeği ve sıfırlama, açık/koyu/sistem tema.
 Çalışma zamanında bağımlılık yok; `extension/` olduğu gibi yüklenir. npm yalnızca testler ve paketleme için.
 Görsel tema FillHub ile aynıdır (`extension/shared/ui.css`: tokenlar, Geist, `chip`/`chip-active`/`meta`/`eyebrow`).
-15 dil: `extension/shared/i18n.js` (her dilde aynı 139 anahtar) ve `extension/_locales/` (manifest, komut, menü metinleri).
+15 dil: `extension/shared/i18n.js` (her dilde aynı 140 anahtar) ve `extension/_locales/` (manifest, komut, menü metinleri).
 
 ## Dosya Yapısı
 - `extension/manifest.json`: MV3; izinler `activeTab`, `contextMenus`, `downloads`, `scripting`, `storage`; host izni yok;
@@ -56,7 +56,7 @@ Görsel tema FillHub ile aynıdır (`extension/shared/ui.css`: tokenlar, Geist, 
 4. `npm run build` → `python3 -m zipfile -t dist/capturehub-<sürüm>.zip`.
 5. Elle: `chrome://extensions` → Paketlenmemiş yükle → `extension/`.
 
-Durum (1.3.0): `npm test` bu makinede tam geçiyor (47 birim, 51 e2e; e2e yaklaşık 1,5 dk). Chromium: Playwright `chromium-1260`
+Durum (1.3.0): `npm test` bu makinede tam geçiyor (47 birim, 55 e2e; e2e yaklaşık 1,5 dk). Chromium: Playwright `chromium-1260`
 (`~/.cache/ms-playwright`); Arch'ta çalışması için `nss nspr at-spi2-core libcups libxkbcommon libxcomposite libxdamage
 libxfixes libxrandr mesa cairo pango alsa-lib` gerekir. E2E'de simge sağ tık menüsü görsel olarak açılamaz
 (`handleMenuClick` doğrudan çağrılır); `downloads.show` dosya yöneticisini açtığı için tıklanmaz.
@@ -68,6 +68,8 @@ libxfixes libxrandr mesa cairo pango alsa-lib` gerekir. E2E'de simge sağ tık m
 - Yakalama için sayfada değiştirilen her stil `overrideStyle` ile yapılır ve `restorePage` içinde geri alınır. Kaydırılan
   alanı içeren sabit öğe gizlenmez. Yapışkan öğeler gizlenmez, doğal yerine sabitlenir.
 - Şekil ve kalem öğeleri `ref` (çizildikleri görüntü genişliği) taşır; kalınlık ve bulanıklık bloğu bundan hesaplanır.
+- Gizli pencere yakalaması `private: true` ile saklanır: `list` atlar, düzenleyici sekmesi kapanınca silinir, adres ve başlık yazılmaz.
+- Kullanıcıya hata nedeni `errorKey` ile gider; yeni neden `err…` anahtarıyla i18n ve `_locales` içine eklenir.
 - Yakalama kotası: `captureVisibleTab` saniyede en fazla iki çağrı. Tam sayfada `CAPTURE_INTERVAL_MS` bekleme zorunlu.
 - Kaydırma `behavior: 'instant'`; "smooth" kaydırma yakalamayı animasyon ortasında alır.
 - Sayfada serileştirilip çalıştırılan işlevler (`measurePage`, `applyFixedVisibility`, `scrollPageTo`, `restorePage`,

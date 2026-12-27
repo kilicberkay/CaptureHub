@@ -115,13 +115,13 @@ page it came from, so you can find it again.
 - **Visible area**: what is on screen right now.
 - **Full page**: scrolls the page and joins the parts into one image. Fixed headers and side menus appear once at the
   top, footers once at the bottom, and sticky headings stay in their own place. Web apps that scroll only their content
-  area are captured in full, with the menu and bars around it. Lazy-loaded images and content that loads while scrolling are included. Very long pages are cut at 32,000 pixels (less for very wide
+  area are captured in full, with the menu and bars around it. Lazy-loaded images and content that loads while scrolling are included, and pages wider than the window are captured at full width. Very long pages are cut at 32,000 pixels (less for very wide
   images), and the editor tells you when that happens.
 - **Region**: drag a rectangle; its size is shown while you drag. Hold the pointer at the top or bottom edge to scroll
   and make the region taller than the screen. Esc cancels.
 - **Element**: move the mouse over the page and click the highlighted element to capture exactly its box. ↑ selects the
-  parent element, ↓ goes back, Enter captures. Elements taller than the screen are captured in full
-  (inside a separately scrolling area, only the visible part).
+  parent element, ↓ goes back, Enter captures. Elements taller than the screen are captured in full,
+  also inside an area that scrolls on its own.
 
 An optional **delay** (3, 5, or 10 seconds, counted down on the toolbar icon) gives you time to open a menu or a
 tooltip before a visible area or full page capture.
@@ -223,6 +223,7 @@ Chrome does not allow capturing its own pages (`chrome://`, the Chrome Web Store
 - **No data collection.** No analytics, telemetry, accounts, or servers. CaptureHub makes no network requests.
 - **Captures stay local**, in the extension's IndexedDB, with the address and title of their page. Settings stay in
   `chrome.storage.local`. Removing the extension deletes both.
+- **Incognito captures are temporary**: not listed in the history, no address or title, deleted when the editor tab closes.
 - **Minimal permissions**, and no access to all sites:
 
 | Permission | Why |
