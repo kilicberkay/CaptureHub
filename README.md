@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="CaptureHub banner: capture, annotate and share screenshots, right in Chrome" width="100%">
+  <img src="docs/images/banner.png" alt="CaptureHub: capture any web page, mark it up, share it. The editor with an annotated report." width="100%">
 </p>
 
 <p align="center">
-  <b>Capture, annotate and share screenshots, right in Chrome.</b><br>
+  <b>Capture any web page. Mark it up. Share it.</b><br>
   Visible area, full page, region, or a single element. An editor for arrows, text, numbers and pixelation. No data collection.
 </p>
 
@@ -31,7 +31,7 @@
 
 | Capture | Editor | Shortcuts | Data |
 |---|---|---|---|
-| Visible area, full page, region, element | Annotate, spot healing, content-aware fill, crop, rotate, resize | `Alt+Shift+V` `F` `R` `E` | None collected, nothing uploaded |
+| Visible area, full page, region, element | Annotate, spot healing, content-aware fill, crop, rotate, resize | `Alt+Shift+V` `F` `S` `E` | None collected, nothing uploaded |
 
 ---
 
@@ -113,14 +113,15 @@ page it came from, so you can find it again.
 ### Four ways to capture
 
 - **Visible area**: what is on screen right now.
-- **Full page**: scrolls the page and stitches the pieces together. Fixed and sticky headers appear only at the top
-  and footers only at the bottom, instead of repeating on every screen. Pages that scroll inside a single container
-  (many web apps) are captured too. Lazy-loaded images are loaded before the capture. Very long pages are cut at 32,000 pixels (less for very wide
+- **Full page**: scrolls the page and joins the parts into one image. Fixed headers and side menus appear once at the
+  top, footers once at the bottom, and sticky headings stay in their own place. Web apps that scroll only their content
+  area are captured in full, with the menu and bars around it. Lazy-loaded images and content that loads while scrolling are included. Very long pages are cut at 32,000 pixels (less for very wide
   images), and the editor tells you when that happens.
 - **Region**: drag a rectangle; its size is shown while you drag. Hold the pointer at the top or bottom edge to scroll
   and make the region taller than the screen. Esc cancels.
 - **Element**: move the mouse over the page and click the highlighted element to capture exactly its box. ↑ selects the
-  parent element, ↓ goes back, Enter captures. Elements taller than the screen are captured in full.
+  parent element, ↓ goes back, Enter captures. Elements taller than the screen are captured in full
+  (inside a separately scrolling area, only the visible part).
 
 An optional **delay** (3, 5, or 10 seconds, counted down on the toolbar icon) gives you time to open a menu or a
 tooltip before a visible area or full page capture.
@@ -194,7 +195,7 @@ Store updates go through Google's review, so the store version can be behind the
    and unpack it.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and select the unpacked folder (the one that contains `manifest.json`).
-4. Pin CaptureHub to the toolbar and press `Alt+Shift+R` on any page.
+4. Pin CaptureHub to the toolbar and press `Alt+Shift+S` on any page.
 
 ### From source
 
@@ -208,7 +209,7 @@ Requires Chrome 116 or newer, or another Chromium-based browser that supports Ma
 |---|---|---|
 | Capture the visible area | `Alt+Shift+V` | Popup → *Visible area*, or right-click the toolbar icon |
 | Capture the full page | `Alt+Shift+F` | Popup → *Full page*, or right-click the toolbar icon |
-| Select a region | `Alt+Shift+R` | Popup → *Select region*, or right-click the toolbar icon |
+| Select a region | `Alt+Shift+S` | Popup → *Select region*, or right-click the toolbar icon |
 | Select an element | `Alt+Shift+E` | Popup → *Select element*, or right-click the toolbar icon |
 | Open the history or the settings | none | Right-click the toolbar icon → *History* or *Settings* |
 

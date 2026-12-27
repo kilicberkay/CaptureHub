@@ -7,36 +7,35 @@ Capture a área visível, a página inteira, uma região ou um elemento e anote 
 
 ## Description
 
-O CaptureHub faz capturas de tela de páginas da web em quatro modos de captura e inclui um editor de anotações para marcá-las antes de copiar ou salvar.
+O CaptureHub captura qualquer página da web e a abre em um editor, pronta para anotar, copiar ou salvar.
 
-Destaques
+CAPTURE
 
-- Quatro modos de captura: área visível, página inteira, região e elemento. Regiões e elementos mais altos que a tela são capturados por completo. A captura da página inteira rola a página e une as partes em uma única imagem. Cabeçalhos e rodapés fixos aparecem apenas uma vez, no topo e na base da imagem.
-- Editor de anotações com as ferramentas caixa, elipse, seta, caneta, texto, pixelização, marca-texto, marcador numerado e corte. Sete cores predefinidas, uma cor personalizada e um conta-gotas; cinco tamanhos (de XS a XL) para linhas, texto e pincéis. As anotações podem ser selecionadas e movidas, e cada alteração pode ser desfeita e refeita.
-- O pincel de recuperação para manchas e o preenchimento sensível ao conteúdo removem texto, ícones e outros detalhes indesejados de uma captura. A imagem também pode ser girada e redimensionada.
-- Copie para a área de transferência ou salve como PNG, JPEG ou WebP.
-- Atalhos de teclado para cada modo de captura: Alt+Shift+V (área visível), Alt+Shift+F (página inteira), Alt+Shift+R (região) e Alt+Shift+E (elemento). O menu de clique com o botão direito no ícone da barra de ferramentas dá acesso aos modos de captura, ao histórico e às configurações.
-- Atraso opcional antes das capturas da área visível e da página inteira, para que menus e dicas de ferramenta possam ser abertos antes.
-- Histórico das suas capturas recentes, armazenado no seu dispositivo, com o título da página e o site de cada captura. Você pode pesquisar no histórico, abrir uma captura novamente no editor ou mostrar um arquivo baixado na pasta dele.
-- Backup das configurações (exportar e importar), redefinição para as configurações padrão, 15 idiomas da interface e tema claro, escuro ou do sistema.
-- Nenhuma conta é necessária. O CaptureHub não coleta dados, não usa análises e não faz solicitações de rede. Capturas, histórico e configurações ficam armazenados apenas no seu dispositivo; nada é enviado.
+- Área visível (Alt+Shift+V): o que está na tela no momento
+- Página inteira (Alt+Shift+F): rola a página e une tudo em uma só imagem. Funciona em aplicativos web em que só o conteúdo rola; cabeçalhos e menus aparecem uma vez
+- Região (Alt+Shift+S): arraste para selecionar e segure na borda para continuar além da tela
+- Elemento (Alt+Shift+E): clique em um único cartão, tabela ou imagem
 
-Como usar
+ANOTE
 
-1. Abra a página que você quer capturar.
-2. Pressione Alt+Shift+V para a área visível, Alt+Shift+F para a página inteira, Alt+Shift+R para uma região ou Alt+Shift+E para um elemento. O pop-up da barra de ferramentas e o menu de clique com o botão direito no ícone da barra de ferramentas oferecem os mesmos quatro modos, além do histórico e das configurações.
-3. Anote a captura no editor e depois copie ou salve como PNG, JPEG ou WebP.
+- Setas, caixas, elipses, caneta, texto, marca-texto e etapas numeradas
+- Pixelize nomes, endereços e números
+- Apague detalhes com o pincel de correção e o preenchimento sensível ao conteúdo
+- Corte, gire e redimensione, com desfazer e refazer
 
-No macOS, os atalhos são Option+Shift+…; altere-os em chrome://extensions/shortcuts.
+SALVE E ENCONTRE DEPOIS
 
-Privacidade
+- Copie para a área de transferência ou salve como PNG, JPEG ou WebP
+- Histórico pesquisável por título e site; as edições são salvas automaticamente
+- Atraso opcional de 3, 5 ou 10 segundos para abrir antes um menu ou uma dica
+- 15 idiomas de interface, tema claro e escuro
 
-O CaptureHub não coleta dados, não usa análises e não faz solicitações de rede. Capturas, histórico e configurações ficam no seu dispositivo. Política de privacidade: https://github.com/kilicberkay/CaptureHub/blob/main/PRIVACY.md
+PRIVACIDADE
 
-Código aberto
+Sem conta, sem análises e sem solicitações de rede. Capturas, histórico e configurações ficam no seu dispositivo. O CaptureHub só pode acessar uma guia quando você inicia uma captura nela.
 
-O CaptureHub é gratuito e de código aberto sob a licença MIT. Código-fonte, relatos de problemas e contribuições: https://github.com/kilicberkay/CaptureHub
+O Chrome não permite capturar as próprias páginas nem a Chrome Web Store. No macOS, pressione Option em vez de Alt. Altere os atalhos em chrome://extensions/shortcuts.
 
-Apoio
-
-O CaptureHub é gratuito. Se o CaptureHub for útil no seu trabalho, você pode apoiar o desenvolvimento pelo GitHub Sponsors: https://github.com/sponsors/kilicberkay
+Gratuito e de código aberto (MIT): https://github.com/kilicberkay/CaptureHub
+Política de privacidade: https://github.com/kilicberkay/CaptureHub/blob/main/PRIVACY.md
+Apoie o projeto: https://github.com/sponsors/kilicberkay

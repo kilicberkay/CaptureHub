@@ -174,12 +174,12 @@ function historyRow(row) {
 function matches(row, query) {
     if (!query) return true;
     const mode = CaptureI18n.t(MODE_KEYS[row.mode] || 'captureTitle');
-    return [row.title, row.url, mode].some((text) => (text || '').toLowerCase().includes(query));
+    return [row.title, row.url, mode].some((text) => CaptureGeometry.foldText(text || '').includes(query));
 }
 
 async function renderHistory() {
     const rows = await CaptureStore.list();
-    const query = $('historySearch').value.trim().toLowerCase();
+    const query = CaptureGeometry.foldText($('historySearch').value.trim());
     const shown = rows.filter((row) => matches(row, query));
     releaseThumbs();
     $('historyList').replaceChildren(...shown.map(historyRow));

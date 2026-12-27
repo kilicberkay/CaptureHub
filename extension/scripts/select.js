@@ -12,10 +12,14 @@
     const EDGE = 40;
     const MAX_SCROLL_STEP = 24;
 
-    const overlay = document.createElement('div');
+    // Sayfada showModal() ile açılmış bir dialog varsa katman onun altında ve etkisiz kalır; en üst katmana (top layer)
+    // alınır. Bölge katmanı tıklama almak için kendisi modal olur, öğe katmanı yalnız gösterimdir (popover).
+    const underModal = CaptureGeometry.deepElements(document).some((el) => el.matches(':modal'));
+    const overlay = document.createElement(underModal && !elementMode ? 'dialog' : 'div');
     overlay.setAttribute('data-capturehub', 'select');
     Object.assign(overlay.style, {
-        position: 'fixed', inset: '0', zIndex: '2147483647', cursor: 'crosshair', userSelect: 'none',
+        position: 'fixed', inset: '0', width: '100%', height: '100%', maxWidth: 'none', maxHeight: 'none', margin: '0',
+        padding: '0', border: '0', outline: 'none', overflow: 'visible', zIndex: '2147483647', cursor: 'crosshair', userSelect: 'none',
         // Bölge modunda sürükleme başlayana kadar sayfa karartılır; sonra karartmayı seçim kutusunun gölgesi yapar
         background: elementMode ? 'transparent' : 'rgba(9, 9, 11, 0.35)',
         // Öğe modunda katman tıklamayı almaz; böylece altındaki öğe elementFromPoint ile bulunur
@@ -37,6 +41,12 @@
     box.appendChild(label);
     overlay.appendChild(box);
     document.documentElement.appendChild(overlay);
+    if (underModal && elementMode) {
+        overlay.popover = 'manual';
+        overlay.showPopover();
+    } else if (underModal) {
+        overlay.showModal();
+    }
 
     function listen(target, type, handler, options) {
         target.addEventListener(type, handler, options);
@@ -47,6 +57,7 @@
     function cleanup() {
         cancelAnimationFrame(autoScroll);
         for (const remove of listeners) remove();
+        if (overlay.open) overlay.close();
         overlay.remove();
         delete window.__capturehubSelecting;
     }
@@ -79,7 +90,11 @@
     }
 
     listen(window, 'keydown', (event) => {
-        if (event.key === 'Escape') cleanup();
+        if (event.key !== 'Escape') return;
+        // Esc yalnız seçimi iptal eder; sayfanın kendi penceresi (dialog) açık kalır
+        event.preventDefault();
+        event.stopPropagation();
+        cleanup();
     }, true);
 
     if (elementMode) {
@@ -88,7 +103,7 @@
         let below = [];
         const show = () => hovered && showRect(hovered.getBoundingClientRect());
         listen(window, 'pointermove', (event) => {
-            hovered = document.elementFromPoint(event.clientX, event.clientY);
+            hovered = CaptureGeometry.elementAt(event.clientX, event.clientY);
             below = [];
             show();
         }, true);
@@ -96,9 +111,11 @@
             if (!hovered || !['ArrowUp', 'ArrowDown', 'Enter'].includes(event.key)) return;
             event.preventDefault();
             event.stopPropagation();
-            if (event.key === 'ArrowUp' && hovered.parentElement && hovered !== document.body) {
+            // Shadow root'un en üstündeki öğeden host öğesine çıkılır
+            const parent = hovered.parentElement || hovered.getRootNode().host;
+            if (event.key === 'ArrowUp' && parent && hovered !== document.body) {
                 below.push(hovered);
-                hovered = hovered.parentElement;
+                hovered = parent;
             } else if (event.key === 'ArrowDown' && below.length) {
                 hovered = below.pop();
             } else if (event.key === 'Enter') {
@@ -118,7 +135,7 @@
         listen(window, 'click', (event) => {
             event.preventDefault();
             event.stopPropagation();
-            const target = (below.length && hovered) || document.elementFromPoint(event.clientX, event.clientY) || hovered;
+            const target = (below.length && hovered) || CaptureGeometry.elementAt(event.clientX, event.clientY) || hovered;
             if (target) finish(toPage(target.getBoundingClientRect()));
             else cleanup();
         }, true);

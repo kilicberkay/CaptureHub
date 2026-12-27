@@ -15,11 +15,12 @@ const FIXTURE_DIR = join(ROOT, 'tests', 'e2e', 'fixtures');
 
 export const chromeAvailable = () => Boolean(findChrome());
 
-// Servis çalışanının kimliğini ve komut arayüzünü bulur. Uzantı geç yüklenirse birkaç saniye bekler.
+// Servis çalışanının kimliğini ve komut arayüzünü bulur. Yeni Chromium sürümleri kendi yerleşik uzantılarının
+// çalışanlarını da açar; bizimki dosya yolundan tanınır. Uzantı geç yüklenirse birkaç saniye bekler.
 async function findServiceWorker(cdp) {
     for (let attempt = 0; attempt < 100; attempt++) {
         const { targetInfos } = await cdp.send('Target.getTargets');
-        for (const target of targetInfos.filter((t) => t.type === 'service_worker' && t.url.startsWith('chrome-extension://'))) {
+        for (const target of targetInfos.filter((t) => t.type === 'service_worker' && /^chrome-extension:\/\/[a-z]+\/scripts\/background\.js$/.test(t.url))) {
             const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: target.targetId, flatten: true });
             const ready = await cdp.send('Runtime.evaluate', { expression: 'typeof chrome !== "undefined" && !!chrome.storage', returnByValue: true }, sessionId)
                 .then((r) => r.result.value === true).catch(() => false);

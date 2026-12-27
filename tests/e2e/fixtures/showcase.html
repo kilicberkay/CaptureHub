@@ -136,6 +136,17 @@
     </div>
     <script>
         {
+        // ?long: sipariş tablosu uzar (tam sayfa yakalaması görseli)
+        if (new URLSearchParams(location.search).has('long')) {
+            const names = ['Noah Kim', 'Ada Yılmaz', 'Hugo Martin', 'Sofia Rossi', 'Leo Novak', 'Emma Larsen', 'Omar Haddad', 'Mina Sato', 'Lucas Silva', 'Ivy Chen'];
+            const colors = ['#0ea5e9', '#ec4899', '#22c55e', '#f59e0b', '#6366f1'];
+            const body = document.querySelector('tbody');
+            for (let i = 0; i < 24; i++) {
+                const name = names[i % names.length];
+                const paid = i % 4 !== 1;
+                body.insertAdjacentHTML('beforeend', `<tr><td>#${10479 - i}</td><td><span class="who"><span class="av" style="background:${colors[i % 5]}">${name.split(' ').map((w) => w[0]).join('')}</span>${name}</span></td><td>Oct ${19 - Math.floor(i / 5)}</td><td>$${(((i * 137) % 900) + 48).toFixed(2)}</td><td><span class="pill ${paid ? 'paid' : 'pending'}">${paid ? 'Paid' : 'Pending'}</span></td></tr>`);
+            }
+        }
         // Grafikler gerçek piksel boyutunda çizilir (daireler bozulmasın); tepe noktası #peak ile işaretlenir
         const NS = 'http://www.w3.org/2000/svg';
         const add = (parent, tag, attrs) => {

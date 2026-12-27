@@ -16,9 +16,9 @@ const gifFile = join(ROOT, 'docs', 'images', lang === 'tr' ? 'tr' : '', 'demo.gi
 const mp4File = join(ROOT, 'docs', 'videos', `demo-${lang}.mp4`);
 const SIZE = { width: 1280, height: 800 };
 const CAPTIONS = {
-    en: ['Alt+Shift+R · Select a region', 'Spot healing: brush over what you want gone',
+    en: ['Alt+Shift+S · Select a region', 'Spot healing: brush over what you want gone',
         'Annotate: arrow, text, numbers, box', 'Download as PNG, JPEG or WebP', 'Alt+Shift+F · Full page, stitched automatically'],
-    tr: ['Alt+Shift+R · Bölge seç', 'Leke iyileştirme: silmek istediğinizin üstünden geçin',
+    tr: ['Alt+Shift+S · Bölge seç', 'Leke iyileştirme: silmek istediğinizin üstünden geçin',
         'İşaretle: ok, metin, numara, kutu', 'PNG, JPEG ya da WebP olarak indir', 'Alt+Shift+F · Tam sayfa, otomatik birleştirilir']
 }[lang];
 const LABEL = lang === 'tr' ? 'Bülten zirvesi' : 'Newsletter peak';
@@ -130,7 +130,7 @@ async function main() {
         await demo.eval(captionScript(CAPTIONS[0]));
         let mouse = await moveMouse(demo, { x: 900, y: 650 }, { x: chart.x - 10, y: chart.y - 10 }, { steps: 30 });
         await wait(500);
-        await pressAltShift(env, demo, 'R');
+        await pressAltShift(env, demo, 'S');
         await wait(500);
         await press(demo, mouse, 'mousePressed');
         mouse = await moveMouse(demo, mouse, { x: chart.x + chart.w + 10, y: chart.y + chart.h + 10 }, { steps: 40, buttons: 1 });

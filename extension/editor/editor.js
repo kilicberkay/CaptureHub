@@ -15,6 +15,8 @@ const PEN_STEP = 2;
 const HEAL_PREVIEW = 'rgba(247, 74, 135, 0.4)';
 const FORMATS = { png: { mime: 'image/png', ext: 'png' }, jpeg: { mime: 'image/jpeg', ext: 'jpg' }, webp: { mime: 'image/webp', ext: 'webp' } };
 const HISTORY_LIMIT = 50;
+// Geri almada tutulan taban görüntülerin toplam pikseli (piksel başına 4 bayt, yaklaşık 400 MB)
+const HISTORY_PIXELS = 100000000;
 // Tutamaç ve kenar yakalama toleransı ekrandaki piksel cinsinden; görüntü ölçeğine çevrilir
 const HIT_CSS_PIXELS = 8;
 // WebP kodlayıcısının kenar sınırı
@@ -93,7 +95,7 @@ function setBase(bitmap) {
 // Her değişiklikten önce çağrılır: geri alma yığınına o anki durum eklenir
 function snapshot() {
     state.past.push({ items: structuredClone(state.items), base: state.base });
-    if (state.past.length > HISTORY_LIMIT) state.past.shift();
+    state.past = CaptureTools.trimHistory(state.past, HISTORY_LIMIT, HISTORY_PIXELS);
     state.future = [];
     state.version++;
     updateHistoryButtons();
@@ -413,8 +415,9 @@ async function saveEdits() {
     saving = (async () => {
         if (items.length === 0 && base === state.original) await CaptureStore.clearEdits(state.id);
         else {
-            await CaptureStore.saveEdits(state.id, { items, base: base === state.original ? null : await baseBlob(base) },
+            const saved = await CaptureStore.saveEdits(state.id, { items, base: base === state.original ? null : await baseBlob(base) },
                 await CaptureStore.makeThumb(scene));
+            if (!saved) setStatus(CaptureI18n.t('notFound'));
         }
         savedVersion = version;
     })();
@@ -570,7 +573,7 @@ function onPointerDown(event) {
         return;
     }
     if (state.tool === 'pen') {
-        state.drawing = { mode: 'pen', item: { type: 'pen', color: state.color, size: state.size, points: [point] } };
+        state.drawing = { mode: 'pen', item: { type: 'pen', color: state.color, size: state.size, ref: canvas.width, points: [point] } };
         return renderOverlay(state.drawing.item);
     }
     if (state.tool === 'heal') {
@@ -587,7 +590,7 @@ function onPointerDown(event) {
     if (SHAPE_TOOLS.includes(state.tool)) {
         state.drawing = {
             mode: 'create',
-            item: { type: state.tool, color: state.color, size: state.size, x1: point.x, y1: point.y, x2: point.x, y2: point.y }
+            item: { type: state.tool, color: state.color, size: state.size, ref: canvas.width, x1: point.x, y1: point.y, x2: point.x, y2: point.y }
         };
     }
 }
@@ -947,7 +950,8 @@ async function init() {
     state.original = await createImageBitmap(blob);
     const edits = await CaptureStore.getEdits(id);
     setBase(edits && edits.base ? await createImageBitmap(edits.base) : state.original);
-    state.items = edits && edits.items ? edits.items : [];
+    // Eski kayıtlarda ref yoktur: şimdiki görünüm korunur
+    state.items = (edits && edits.items ? edits.items : []).map((item) => ({ ref: canvas.width, ...item }));
     document.getElementById('info').title = state.title ? `${state.title}\n${sourceUrl}` : sourceUrl;
     if (meta && meta.truncated) setStatus(CaptureI18n.t('truncated', { px: state.original.height }));
     setTool(state.tool);

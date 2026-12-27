@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="CaptureHub afişi: Chrome'da ekran görüntüsü al, işaretle ve paylaş" width="100%">
+  <img src="docs/images/banner.png" alt="CaptureHub: web sayfasını yakalayın, işaretleyin, paylaşın. İşaretlenmiş bir raporla düzenleyici." width="100%">
 </p>
 
 <p align="center">
-  <b>Ekran görüntüsünü Chrome'un içinde al, işaretle ve paylaş.</b><br>
+  <b>Web sayfasını yakalayın. İşaretleyin. Paylaşın.</b><br>
   Görünür alan, tam sayfa, bölge ya da tek bir öğe. Ok, metin, numara ve bulanıklaştırma için düzenleyici. Veri toplanmaz.
 </p>
 
@@ -31,7 +31,7 @@
 
 | Yakalama | Düzenleyici | Kısayollar | Veri |
 |---|---|---|---|
-| Görünür alan, tam sayfa, bölge, öğe | İşaretleme, leke iyileştirme, içeriğe duyarlı doldurma, kırpma, döndürme, boyutlandırma | `Alt+Shift+V` `F` `R` `E` | Toplanmaz, hiçbir şey yüklenmez |
+| Görünür alan, tam sayfa, bölge, öğe | İşaretleme, leke iyileştirme, içeriğe duyarlı doldurma, kırpma, döndürme, boyutlandırma | `Alt+Shift+V` `F` `S` `E` | Toplanmaz, hiçbir şey yüklenmez |
 
 ---
 
@@ -113,9 +113,9 @@ birlikte yerel geçmişte tutulur; aradığınızı kolayca bulursunuz.
 ### Dört yakalama yolu
 
 - **Görünür alan**: ekranda şu an görünen.
-- **Tam sayfa**: sayfayı kaydırır ve parçaları birleştirir. Sabit ve yapışkan başlıklar yalnız en üstte, alt barlar
-  yalnız en altta görünür; her ekranda tekrar etmez. Tek bir kapsayıcı içinde kayan sayfalar (birçok web uygulaması)
-  da yakalanır. Tembel yüklenen görseller yakalamadan önce yüklenir. Çok uzun sayfalar 32.000 pikselde (çok geniş görüntülerde daha
+- **Tam sayfa**: sayfayı kaydırır ve parçaları tek görüntüde birleştirir. Sabit başlıklar ve yan menüler bir kez en üstte,
+  alt barlar bir kez en altta görünür; yapışkan başlıklar kendi yerinde kalır. Yalnız içerik alanı kayan web uygulamaları,
+  çevresindeki menü ve çubuklarla birlikte eksiksiz yakalanır. Tembel yüklenen görseller ve kaydırdıkça gelen içerik dahildir. Çok uzun sayfalar 32.000 pikselde (çok geniş görüntülerde daha
   az) kesilir; düzenleyici bunu bildirir.
 - **Bölge**: bir dikdörtgen sürükleyin; boyutu sürüklerken görünür. İmleci üst ya da alt kenarda tutarsanız sayfa kayar
   ve bölge ekrandan uzun olabilir. Esc iptal eder.
@@ -190,7 +190,7 @@ Mağaza güncellemeleri Google incelemesinden geçtiği için mağazadaki sürü
 1. [Son sürümden](https://github.com/kilicberkay/CaptureHub/releases/latest) `capturehub-<sürüm>.zip` dosyasını indirip açın.
 2. `chrome://extensions` sayfasını açın ve **Geliştirici modu**nu etkinleştirin.
 3. **Paketlenmemiş öğe yükle**'ye tıklayın ve açtığınız klasörü (içinde `manifest.json` olan) seçin.
-4. CaptureHub'ı araç çubuğuna sabitleyin ve herhangi bir sayfada `Alt+Shift+R`'ye basın.
+4. CaptureHub'ı araç çubuğuna sabitleyin ve herhangi bir sayfada `Alt+Shift+S`'ye basın.
 
 ### Kaynaktan
 
@@ -204,7 +204,7 @@ Chrome 116 ya da daha yenisi veya Manifest V3 destekleyen başka bir Chromium ta
 |---|---|---|
 | Görünür alanı yakala | `Alt+Shift+V` | Pencere → *Görünür alan* ya da simgeye sağ tık |
 | Tam sayfayı yakala | `Alt+Shift+F` | Pencere → *Tam sayfa* ya da simgeye sağ tık |
-| Bölge seç | `Alt+Shift+R` | Pencere → *Bölge seç* ya da simgeye sağ tık |
+| Bölge seç | `Alt+Shift+S` | Pencere → *Bölge seç* ya da simgeye sağ tık |
 | Öğe seç | `Alt+Shift+E` | Pencere → *Öğe seç* ya da simgeye sağ tık |
 | Geçmişi ya da ayarları aç | yok | Simgeye sağ tık → *Geçmiş* ya da *Ayarlar* |
 

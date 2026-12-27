@@ -100,12 +100,18 @@ var CaptureStore = (() => {
     }
 
     // Düzenleyicinin otomatik kaydı: { items, base } (base yalnız taban görüntü değiştiyse PNG blob) ve güncel küçük resim
+    // Kayıt bu arada silindiyse hiçbir şey yazılmaz ve false döner: silinen yakalamanın verisi geri gelmesin
     async function saveEdits(id, edits, thumb) {
         const db = await open();
-        const tx = db.transaction(['edits', 'thumbs'], 'readwrite');
-        tx.objectStore('edits').put(edits, id);
-        if (thumb) tx.objectStore('thumbs').put(thumb, id);
+        const tx = db.transaction(['meta', 'edits', 'thumbs'], 'readwrite');
+        const read = tx.objectStore('meta').getKey(id);
+        read.onsuccess = () => {
+            if (read.result === undefined) return;
+            tx.objectStore('edits').put(edits, id);
+            if (thumb) tx.objectStore('thumbs').put(thumb, id);
+        };
         await done(tx);
+        return read.result !== undefined;
     }
 
     // Orijinale dön: düzenleme silinir, küçük resim özgün görüntüden yeniden üretilir
@@ -126,15 +132,20 @@ var CaptureStore = (() => {
         return rows.reverse();
     }
 
+    // Sınırı aşan eski kayıtlar ve kaydı kalmamış artık veriler (eski sürümde silinip geri yazılmış düzenlemeler) silinir
     async function trim() {
         const { historyLimit } = await chrome.storage.local.get({ historyLimit: CaptureSettings.DEFAULTS.historyLimit });
-        const stale = (await list()).slice(historyLimit);
-        if (stale.length === 0) return;
         const db = await open();
         const tx = db.transaction(STORES, 'readwrite');
-        for (const row of stale) {
-            for (const name of STORES) tx.objectStore(name).delete(row.id);
-        }
+        const keys = tx.objectStore('meta').getAllKeys();
+        keys.onsuccess = () => {
+            const keep = new Set(keys.result.slice(-historyLimit));
+            for (const name of STORES) {
+                const store = tx.objectStore(name);
+                const all = store.getAllKeys();
+                all.onsuccess = () => all.result.filter((id) => !keep.has(id)).forEach((id) => store.delete(id));
+            }
+        };
         await done(tx);
     }
 

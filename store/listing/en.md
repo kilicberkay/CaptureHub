@@ -13,39 +13,38 @@ Capture the visible area, a full page, a region or an element, then annotate wit
 
 ## Description
 
-CaptureHub takes screenshots of web pages in four capture modes and includes an annotation editor for marking them up before you copy or save them.
+CaptureHub takes a screenshot of any web page and opens it in an editor, ready to mark up, copy or save.
 
-Highlights
+CAPTURE
 
-- Four capture modes: visible area, full page, region and element. Regions and elements taller than the screen are captured in full. Full page capture scrolls the page and stitches the parts into a single image. Fixed headers and footers appear only once, at the top and bottom of the image.
-- Annotation editor with box, ellipse, arrow, pen, text, pixelation, highlighter, numbered marker and crop tools. Seven preset colors, a custom color and an eyedropper; five sizes (XS to XL) for lines, text and brushes. Annotations can be selected and moved, and every change can be undone and redone.
-- The spot healing brush and content-aware fill remove text, icons and other unwanted details from a screenshot. The image can also be rotated and resized.
-- Copy to the clipboard or save as PNG, JPEG or WebP.
-- Keyboard shortcuts for each capture mode: Alt+Shift+V (visible area), Alt+Shift+F (full page), Alt+Shift+R (region) and Alt+Shift+E (element). The right-click menu on the toolbar icon gives access to the capture modes, the history and the settings.
-- Optional delay before visible area and full page captures, so that menus and tooltips can be opened first.
-- History of your recent captures, stored on your device with the page title and site of each capture. You can search the history, reopen a capture in the editor or show a downloaded file in its folder.
-- Settings backup (export and import), reset to default settings, 15 interface languages, and a light, dark or system theme.
-- No account is required. CaptureHub collects no data, uses no analytics and makes no network requests. Captures, history and settings are stored only on your device; nothing is uploaded.
+- Visible area (Alt+Shift+V): what is on screen right now
+- Full page (Alt+Shift+F): scrolls the page and joins it into one image. Works in web apps where only the content area scrolls; headers and menus appear once
+- Region (Alt+Shift+S): drag to select, and hold at the edge to continue past the screen
+- Element (Alt+Shift+E): click a single card, table or image
 
-How to use
+MARK UP
 
-1. Open the page you want to capture.
-2. Press Alt+Shift+V for the visible area, Alt+Shift+F for the full page, Alt+Shift+R for a region or Alt+Shift+E for an element. The toolbar popup and the right-click menu on the toolbar icon offer the same four modes, plus History and Settings.
-3. Mark the capture up in the editor, then copy it or save it as PNG, JPEG or WebP.
+- Arrows, boxes, ellipses, pen, text, highlighter and numbered steps
+- Pixelate names, addresses and numbers
+- Erase details with the spot healing brush and content-aware fill
+- Crop, rotate and resize, with undo and redo
 
-On macOS the shortcuts are Option+Shift+…; change them at chrome://extensions/shortcuts.
+SAVE AND FIND AGAIN
 
-Privacy
+- Copy to the clipboard, or save as PNG, JPEG or WebP
+- Searchable history with page title and site; edits are saved automatically
+- Optional 3, 5 or 10 second delay to open a menu or tooltip first
+- 15 interface languages, light and dark theme
 
-CaptureHub collects no data, uses no analytics and makes no network requests. Captures, history and settings stay on your device. Privacy policy: https://github.com/kilicberkay/CaptureHub/blob/main/PRIVACY.md
+PRIVACY
 
-Open source
+No account, no analytics, no network requests. Captures, history and settings stay on your device. CaptureHub can access a tab only when you start a capture there.
 
-CaptureHub is free and open source under the MIT license. Source code, issues and contributions: https://github.com/kilicberkay/CaptureHub
+Chrome does not allow its own pages or the Chrome Web Store to be captured. On macOS, press Option instead of Alt. You can change the shortcuts at chrome://extensions/shortcuts.
 
-Support
-
-CaptureHub is free. If CaptureHub is useful in your work, you can support its development on GitHub Sponsors: https://github.com/sponsors/kilicberkay
+Free and open source (MIT): https://github.com/kilicberkay/CaptureHub
+Privacy policy: https://github.com/kilicberkay/CaptureHub/blob/main/PRIVACY.md
+Support the project: https://github.com/sponsors/kilicberkay
 
 ## Permission justifications
 
@@ -53,20 +52,21 @@ CaptureHub is free. If CaptureHub is useful in your work, you can support its de
   capture the tab you are viewing. No access to other sites.
 - **scripting:** Used to measure the page, scroll it for full page captures, and show the region and element
   selector on the page you are capturing.
-- **storage:** Used to save your settings and your local capture history.
+- **storage:** Used to save your settings and your local capture history, including the address and title of each captured
+  page. All of it stays on your device and is deleted with the capture.
 - **contextMenus:** Adds the capture modes, History and Settings to the toolbar icon's right-click menu.
 - **downloads:** Saves edited captures through the browser's download manager and shows a downloaded capture in its
   folder when you ask from the history.
 
 ## Screenshots
 
-Captions (in order):
+Each image carries a localized headline (`tools/lib/store-text.mjs`). In order:
 
-1. Editor with a box, an arrow, text, numbered markers, a highlighted row and a pixelated e-mail address.
-2. Region selection in progress, with the page dimmed and the selection size shown.
-3. Element selection highlighting a chart card.
-4. General settings: theme, language, format, quality, file name, delay, history size, backup and reset.
-5. History listing captures with page title, site, open, show in folder and delete.
+1. `01-editor.png`: the editor with a box, an arrow, text, numbered markers, a highlight and a pixelated address.
+2. `02-full-page.png`: a real full page capture of a long page.
+3. `03-region.png`: region selection in progress, with the toolbar popup.
+4. `04-hide-details.png`: names pixelated and order numbers erased, before and after.
+5. `05-history.png`: the local capture history.
 
 ## Assets
 

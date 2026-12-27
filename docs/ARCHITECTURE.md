@@ -7,7 +7,7 @@ folder is loaded as it is. npm is used only for tests, packaging, and the image 
 
 | Part | Files | Responsibility |
 |---|---|---|
-| Manifest | `extension/manifest.json` | Localized name and description; permissions `activeTab`, `contextMenus`, `downloads`, `scripting`, `storage`; commands `capture_visible`, `capture_full`, `capture_region`, `capture_element` (Alt+Shift+V/F/R/E) |
+| Manifest | `extension/manifest.json` | Localized name and description; permissions `activeTab`, `contextMenus`, `downloads`, `scripting`, `storage`; commands `capture_visible`, `capture_full`, `capture_region`, `capture_element` (Alt+Shift+V/F/S/E) |
 | Service worker | `extension/scripts/background.js` | Capture modes, full page scrolling and stitching, region and element cropping, opening the editor (with the source page's address and title), delay countdown, toolbar icon menu (`handleMenuClick`), shortcuts |
 | Selector | `extension/scripts/select.js` | Overlay injected into the page: drag to select a region or click an element; sends the result in a `region-selected` message |
 | Geometry | `extension/scripts/geometry.js` (`CaptureGeometry`) | Rectangles, scaling, scroll slices, fixed element rule, hit testing and handles of editor items, file names, site names, size labels |
@@ -27,7 +27,7 @@ folder is loaded as it is. npm is used only for tests, packaging, and the image 
 flowchart LR
     A["Popup, icon menu<br/>or shortcut"] --> B["Service worker<br/>runCapture(mode)"]
     B -->|visible| C["captureVisibleTab"]
-    B -->|full| D["measurePage → per slice:<br/>applyFixedVisibility, scroll, capture"] --> E["stitch"]
+    B -->|full| D["measurePage → per slice:<br/>scroll, applyFixedVisibility, capture"] --> E["stitch"]
     B -->|region / element| F["inject select.js"] -->|region-selected| G["capture + crop<br/>finishRegion"]
     C --> H[("CaptureStore<br/>IndexedDB")]
     E --> H
@@ -36,8 +36,10 @@ flowchart LR
 ```
 
 - **Visible area:** `captureVisibleTab` → `CaptureStore.save` → editor tab.
-- **Full page:** `measurePage` (the window, or a single scrollable container that fills most of the screen) → for
-  each slice `applyFixedVisibility`, instant scroll, wait, `captureVisibleTab` → `stitch` on a canvas → save.
+- **Full page:** `measurePage` (the window, or the scrollable container that fills most of the screen when the window
+  itself barely scrolls) → `preloadPage` (scrolls to the end and follows a growing page) → for each slice instant
+  scroll, wait, `applyFixedVisibility`, `captureVisibleTab` → `stitch` on a canvas → save. For a container, `stitch`
+  adds the bars and side menus around it once.
 - **Region and element:** `startSelection` injects the selector → the user selects → `region-selected` → the service
   worker captures the visible area and crops it in `finishRegion` → save.
 
@@ -49,8 +51,13 @@ flowchart LR
 - The settings backup holds only `CaptureSettings.KEYS`. Importing validates every value; if one is invalid, nothing
   is written.
 - Calls to `captureVisibleTab` are spaced by `CAPTURE_INTERVAL_MS` (Chrome allows two per second).
+- One capture runs at a time (`exclusive`), and `captureVisible` checks before and after each shot that the tab is still
+  active; otherwise the capture is cancelled.
+- Page styles changed for a capture go through `CaptureGeometry.overrideStyle`, which returns the undo function;
+  `restorePage` runs them all.
+- Marks store the image width they were drawn at (`ref`), so cropping changes neither line width nor pixelation.
 - Scrolling uses `behavior: 'instant'`; smooth scrolling would capture mid-animation.
-- Full page slices are cropped to `clientWidth`, so the page's scrollbar is not repeated down the image.
+- Full page slices are cropped to `clientWidth` and `clientHeight`, so the page's scrollbars are not repeated down the image.
 - Editor items are stored in image pixels; the screen and the export use the same drawing functions. The selection
   frame and handles are drawn only on screen.
 - Operations that change the base image (crop, spot healing, content-aware fill, rotate, resize) take a snapshot
