@@ -158,7 +158,7 @@ describe('CaptureHub sayfa düzenleri', { skip: SKIP, timeout: 300000 }, () => {
         const meta = await env.swEval(`CaptureStore.getMeta(${id})`);
         assert.deepEqual([meta.url, meta.title, meta.private], ['', '', true]);
         assert.equal(await count(), before);
-        await env.swEval(`chrome.tabs.query({}).then((tabs) => chrome.tabs.remove(tabs.find((tab) => (tab.url || '').endsWith('?id=${id}')).id))`);
+        await env.swEval(`chrome.storage.session.get().then((open) => chrome.tabs.remove(Number(Object.keys(open).find((key) => open[key] === ${id}).split(':')[1])))`);
         await wait(600);
         assert.equal(await env.swEval(`CaptureStore.get(${id}).then(Boolean)`), false);
         await page.close();
