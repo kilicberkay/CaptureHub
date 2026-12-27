@@ -37,11 +37,14 @@ var CaptureStore = (() => {
         });
     }
 
+    // Disk dolunca Chrome'un teknik iletisi yerine çevrilebilir anahtar verilir
+    const failure = (error) => (error && error.name === 'QuotaExceededError' ? new Error('errStorage') : error);
+
     function done(tx) {
         return new Promise((resolve, reject) => {
             tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-            tx.onabort = () => reject(tx.error);
+            tx.onerror = () => reject(failure(tx.error));
+            tx.onabort = () => reject(failure(tx.error));
         });
     }
 
@@ -100,12 +103,18 @@ var CaptureStore = (() => {
     }
 
     // Düzenleyicinin otomatik kaydı: { items, base } (base yalnız taban görüntü değiştiyse PNG blob) ve güncel küçük resim
+    // Kayıt bu arada silindiyse hiçbir şey yazılmaz ve false döner: silinen yakalamanın verisi geri gelmesin
     async function saveEdits(id, edits, thumb) {
         const db = await open();
-        const tx = db.transaction(['edits', 'thumbs'], 'readwrite');
-        tx.objectStore('edits').put(edits, id);
-        if (thumb) tx.objectStore('thumbs').put(thumb, id);
+        const tx = db.transaction(['meta', 'edits', 'thumbs'], 'readwrite');
+        const read = tx.objectStore('meta').getKey(id);
+        read.onsuccess = () => {
+            if (read.result === undefined) return;
+            tx.objectStore('edits').put(edits, id);
+            if (thumb) tx.objectStore('thumbs').put(thumb, id);
+        };
         await done(tx);
+        return read.result !== undefined;
     }
 
     // Orijinale dön: düzenleme silinir, küçük resim özgün görüntüden yeniden üretilir
@@ -119,22 +128,38 @@ var CaptureStore = (() => {
         await done(tx);
     }
 
-    // En yeni başta
+    // En yeni başta; gizli pencereden yapılanlar listelenmez
     async function list() {
         const db = await open();
         const rows = await request(db.transaction('meta').objectStore('meta').getAll());
-        return rows.reverse();
+        return rows.filter((row) => !row.private).reverse();
     }
 
+    async function getMeta(id) {
+        const db = await open();
+        return request(db.transaction('meta').objectStore('meta').get(id));
+    }
+
+    async function removePrivate() {
+        const db = await open();
+        const rows = await request(db.transaction('meta').objectStore('meta').getAll());
+        for (const row of rows) if (row.private) await remove(row.id);
+    }
+
+    // Sınırı aşan eski kayıtlar ve kaydı kalmamış artık veriler (eski sürümde silinip geri yazılmış düzenlemeler) silinir
     async function trim() {
         const { historyLimit } = await chrome.storage.local.get({ historyLimit: CaptureSettings.DEFAULTS.historyLimit });
-        const stale = (await list()).slice(historyLimit);
-        if (stale.length === 0) return;
         const db = await open();
         const tx = db.transaction(STORES, 'readwrite');
-        for (const row of stale) {
-            for (const name of STORES) tx.objectStore(name).delete(row.id);
-        }
+        const keys = tx.objectStore('meta').getAllKeys();
+        keys.onsuccess = () => {
+            const keep = new Set(keys.result.slice(-historyLimit));
+            for (const name of STORES) {
+                const store = tx.objectStore(name);
+                const all = store.getAllKeys();
+                all.onsuccess = () => all.result.filter((id) => !keep.has(id)).forEach((id) => store.delete(id));
+            }
+        };
         await done(tx);
     }
 
@@ -164,7 +189,7 @@ var CaptureStore = (() => {
         await done(tx);
     }
 
-    return { save, get, list, update, trim, remove, clear, makeThumb, getThumb, getEdits, saveEdits, clearEdits };
+    return { save, get, getMeta, list, removePrivate, update, trim, remove, clear, makeThumb, getThumb, getEdits, saveEdits, clearEdits };
 })();
 
 if (typeof module !== 'undefined') module.exports = CaptureStore;

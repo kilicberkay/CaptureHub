@@ -109,6 +109,7 @@ test('rotateItem: (x, y) → (H − y, x); dört kez döndürmek özgün konumu 
 
 test('scaleItem: koordinatlar ve saklanan ölçüler ölçeklenir', () => {
     assert.deepEqual(G.scaleItem({ type: 'number', x1: 10, y1: 20, r: 8, n: 3 }, 0.5), { type: 'number', x1: 5, y1: 10, r: 4, n: 3 });
+    assert.equal(G.scaleItem({ type: 'blur', x1: 0, y1: 0, x2: 9, y2: 9, ref: 1000 }, 0.5).ref, 500);
     assert.deepEqual(G.scaleItem(pen, 2).points[1], { x: 100, y: 20 });
     assert.deepEqual(G.scaleItem({ type: 'text', x1: 4, y1: 4, px: 20, w: 40, h: 25, text: 'a' }, 0.5), { type: 'text', x1: 2, y1: 2, px: 10, w: 20, h: 12.5, text: 'a' });
 });

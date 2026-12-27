@@ -7,18 +7,19 @@ metin, bulanıklaştırma, numara, vurgu, kırpma, geri al/yinele; hazır + öze
 ayar yedeği ve sıfırlama, açık/koyu/sistem tema.
 Çalışma zamanında bağımlılık yok; `extension/` olduğu gibi yüklenir. npm yalnızca testler ve paketleme için.
 Görsel tema FillHub ile aynıdır (`extension/shared/ui.css`: tokenlar, Geist, `chip`/`chip-active`/`meta`/`eyebrow`).
-15 dil: `extension/shared/i18n.js` (her dilde aynı 139 anahtar) ve `extension/_locales/` (manifest, komut, menü metinleri).
+15 dil: `extension/shared/i18n.js` (her dilde aynı 140 anahtar) ve `extension/_locales/` (manifest, komut, menü metinleri).
 
 ## Dosya Yapısı
 - `extension/manifest.json`: MV3; izinler `activeTab`, `contextMenus`, `downloads`, `scripting`, `storage`; host izni yok;
-  komutlar `capture_visible` (Alt+Shift+V), `capture_full` (F), `capture_region` (R), `capture_element` (E). FillHub
+  komutlar `capture_visible` (Alt+Shift+V), `capture_full` (F), `capture_region` (S; Chromium 159+ Alt+Shift+R atamıyor), `capture_element` (E). FillHub
   Ctrl+Shift+F/Y/U kullanır; bunlarla çakışan kısayol önerilmez. Önerilen kısayollar yalnız ilk kurulumda atanır.
-- `extension/scripts/background.js`: servis çalışanı. `measurePage` (pencere ya da tek kaydırılabilir kapsayıcı),
-  `captureFullPage` + `stitch`, `startSelection`/`finishRegion`, `openEditor` (meta'ya `url`, `title`), gecikme
+- `extension/scripts/background.js`: servis çalışanı. `measurePage` (pencere ya da pencere neredeyse hiç
+  kaymıyorsa en büyük kaydırılabilir kapsayıcı), `preloadPage`, `captureFullPage` + `stitch`, `exclusive` (tek yakalama), `startSelection`/`finishRegion`, `openEditor` (meta'ya `url`, `title`), gecikme
   (`countdown`), `onInstalled` içinde `removeAll` + simge (`contexts: ['action']`) menüsü, `handleMenuClick`, `COMMAND_MODES`.
   Simge menüsünde Chrome en fazla 6 üst düzey öğe gösterir.
 - `extension/scripts/select.js`: sayfaya enjekte seçici (bölge: sürükle; öğe: tıkla). Mod `window.__capturehubMode` ile gelir.
-- `extension/scripts/geometry.js` (`CaptureGeometry`): dikdörtgen, ölçek, kaydırma dilimleri, sabit öğe kuralı, öğe
+- `extension/scripts/geometry.js` (`CaptureGeometry`): dikdörtgen, ölçek, kaydırma dilimleri, sabit öğe kuralı, shadow DOM
+  taraması (`deepElements`, `elementAt`), geçici stil (`overrideStyle`), öğe
   isabet testi, tutamaç, numara, dosya adı şablonu. Tarayıcıda global, Node'da `module.exports`.
 - `extension/scripts/db.js` (`CaptureStore`): IndexedDB sürüm 2; mağazalar `meta`, `blobs` (özgün görüntü, hiç
   değişmez), `thumbs`, `edits`; silme ve sınır dört mağazayı birlikte temizler; küçük resim hatası kaydı düşürmez.
@@ -36,11 +37,12 @@ Görsel tema FillHub ile aynıdır (`extension/shared/ui.css`: tokenlar, Geist, 
 - `extension/shared/i18n.js` (`CaptureI18n`): çeviri tablosu. Sayfalarda `data-i18n`, `data-i18n-title`, `data-i18n-label`.
 - `tools/`: `check-syntax.js`, `run-tests.js`, `build.js` (zip), `changelog-section.js`, `lib/browser.mjs` (CDP istemcisi),
   `lib/capture.mjs` (görsel yardımcıları), `make-readme-shots.mjs` + `make-store-assets.mjs` (`npm run images`; Chromium ve dillerin yazı
-  tipleri gerekir; 15 dil için tanıtım kutuları ve ekran görüntüleri üretir), `make-demo.mjs` (`npm run demo`, Chromium + ffmpeg). Görseller `tests/e2e/fixtures/demo.html` (uydurma
+  tipleri gerekir; 15 dil için tanıtım kutuları ve ekran görüntüleri üretir; başlık metinleri `lib/store-text.mjs`), `make-demo.mjs` (`npm run demo`, Chromium + ffmpeg). Görseller `tests/e2e/fixtures/demo.html` (uydurma
   "Northwind" raporu) üzerinden üretilir; fikstür sunucusu `fonts/` yolunu uzantının yazı tiplerinden verir.
 - `tests/unit/`: `node --test` birim testleri (geometri, düzenleyici geometrisi ve araçları, ayar yedeği, çeviri paritesi,
   manifest/HTML yol ve komut denetimi, ağ çağrısı yasağı).
-- `tests/e2e/`: gerçek Chromium testleri (`harness.mjs`, `capture.e2e.test.mjs`, `fixtures/tall.html`).
+- `tests/e2e/`: gerçek Chromium testleri (`harness.mjs`, `capture.e2e.test.mjs`, sayfa düzenleri için
+  `layouts.e2e.test.mjs` + `fixtures/layouts.html?case=`).
 - `docs/`: `ARCHITECTURE.md`, `TRANSLATING.md`, `FAQ.md`, `THIRD_PARTY_NOTICES.md`, `images/` (README görselleri,
   `tr/` Türkçe), `videos/`. Kökte `README.md` (EN) + `README.tr.md`, `LICENSE` (MIT), `PRIVACY.md`, `CHANGELOG.md`;
   `store/` (ilan + `assets/`). Herkese açık belgeler ve `.github/` İngilizcedir (FillHub düzeni); AGENTS.md Türkçe kalır.
@@ -54,7 +56,7 @@ Görsel tema FillHub ile aynıdır (`extension/shared/ui.css`: tokenlar, Geist, 
 4. `npm run build` → `python3 -m zipfile -t dist/capturehub-<sürüm>.zip`.
 5. Elle: `chrome://extensions` → Paketlenmemiş yükle → `extension/`.
 
-Durum (1.2.1): `npm test` bu makinede tam geçiyor (46 birim, 35 e2e; e2e yaklaşık 1,5 dk). Chromium: Playwright `chromium-1194`
+Durum (1.3.0): `npm test` bu makinede tam geçiyor (47 birim, 55 e2e; e2e yaklaşık 1,5 dk). Chromium: Playwright `chromium-1260`
 (`~/.cache/ms-playwright`); Arch'ta çalışması için `nss nspr at-spi2-core libcups libxkbcommon libxcomposite libxdamage
 libxfixes libxrandr mesa cairo pango alsa-lib` gerekir. E2E'de simge sağ tık menüsü görsel olarak açılamaz
 (`handleMenuClick` doğrudan çağrılır); `downloads.show` dosya yöneticisini açtığı için tıklanmaz.
@@ -63,6 +65,11 @@ libxfixes libxrandr mesa cairo pango alsa-lib` gerekir. E2E'de simge sağ tık m
   boyanır; sabit başlık ve alt bar bantlardan sonra gelmelidir.
 
 ## Değişmez Kurallar
+- Yakalama için sayfada değiştirilen her stil `overrideStyle` ile yapılır ve `restorePage` içinde geri alınır. Kaydırılan
+  alanı içeren sabit öğe gizlenmez. Yapışkan öğeler gizlenmez, doğal yerine sabitlenir.
+- Şekil ve kalem öğeleri `ref` (çizildikleri görüntü genişliği) taşır; kalınlık ve bulanıklık bloğu bundan hesaplanır.
+- Gizli pencere yakalaması `private: true` ile saklanır: `list` atlar, düzenleyici sekmesi kapanınca silinir, adres ve başlık yazılmaz.
+- Kullanıcıya hata nedeni `errorKey` ile gider; yeni neden `err…` anahtarıyla i18n ve `_locales` içine eklenir.
 - Yakalama kotası: `captureVisibleTab` saniyede en fazla iki çağrı. Tam sayfada `CAPTURE_INTERVAL_MS` bekleme zorunlu.
 - Kaydırma `behavior: 'instant'`; "smooth" kaydırma yakalamayı animasyon ortasında alır.
 - Sayfada serileştirilip çalıştırılan işlevler (`measurePage`, `applyFixedVisibility`, `scrollPageTo`, `restorePage`,

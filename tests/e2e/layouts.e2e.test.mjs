@@ -1,0 +1,312 @@
+// Uçtan uca: farklı sayfa düzenlerinde yakalama ve yakalama sırasındaki hatalar.
+// Kayıtlı görüntünün tek sütunu okunur; aynı renkli ardışık satırlar [başlangıç, bitiş, renk] olarak karşılaştırılır.
+import { describe, it, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromeAvailable, startEnv, pressAltShift, pressEscape, drag, click, wait } from './harness.mjs';
+
+const SKIP = chromeAvailable() ? false : 'Chromium bulunamadı (CHROME_BIN ayarlayın)';
+const COLORS = ['ff0000', '00ff00', '0000ff', 'ffff00', '00ffff', 'ff00ff'];
+const bandsFrom = (top) => COLORS.map((color, i) => [top + i * 500, top + (i + 1) * 500, color]);
+
+describe('CaptureHub sayfa düzenleri', { skip: SKIP, timeout: 300000 }, () => {
+    let env;
+
+    before(async () => {
+        env = await startEnv();
+    });
+    after(async () => {
+        if (env) await env.close();
+    });
+
+    // Komut kısayolu activeTab iznini verir; seçim katmanı hemen kapatılır
+    async function open(path) {
+        const page = await env.openPage(path);
+        await env.focus(page);
+        await pressAltShift(env, page, 'E');
+        await pressEscape(env, page);
+        return page;
+    }
+
+    const count = () => env.swEval('CaptureStore.list().then((rows) => rows.length)');
+
+    function column(id, x) {
+        return env.swEval(`(async () => {
+            const bitmap = await createImageBitmap(await CaptureStore.get(${id}));
+            const ctx = new OffscreenCanvas(1, bitmap.height).getContext('2d');
+            ctx.drawImage(bitmap, -${x}, 0);
+            const { data } = ctx.getImageData(0, 0, 1, bitmap.height);
+            const runs = [];
+            for (let y = 0; y < bitmap.height; y++) {
+                const color = [0, 1, 2].map((c) => data[y * 4 + c].toString(16).padStart(2, '0')).join('');
+                const last = runs.at(-1);
+                if (last && last[2] === color) last[1] = y + 1;
+                else runs.push([y, y + 1, color]);
+            }
+            return runs;
+        })()`);
+    }
+
+    async function full(path, x = 600) {
+        const page = await open(path);
+        const { id } = await env.swEval('runCapture("full")');
+        const runs = await column(id, x);
+        const leftovers = await page.eval('Array.from(document.querySelectorAll("body *")).filter((el) => el.style.opacity || el.style.position === "relative").length');
+        assert.equal(leftovers, 0, 'geçici stiller geri alınır');
+        await page.close();
+        return { id, runs };
+    }
+
+    it('sabit kabuk: içerik tam; üst ve alt çubuk birer kez', async () => {
+        const { runs } = await full('layouts.html?case=fixedShell');
+        assert.deepEqual(runs, [[0, 60, '111111'], ...bandsFrom(60), [3060, 3100, '222222']]);
+    });
+
+    it('body kayan sayfa: içerik tam, sabit yan menü başta görünür', async () => {
+        const { id, runs } = await full('body-scroll.html');
+        assert.deepEqual(runs, bandsFrom(0));
+        assert.equal((await column(id, 100))[0][2], '600000');
+    });
+
+    it('uygulama kabuğu: kayan alan tam, yan menü bir kez ve zemini aşağı uzar', async () => {
+        const { id, runs } = await full('shell.html');
+        assert.deepEqual(runs, bandsFrom(0));
+        const side = await column(id, 100);
+        assert.deepEqual(side.map((run) => run[2]), ['404000', '006060']);
+        assert.equal(side[1][1], 3000);
+    });
+
+    it('yumuşak kaydırmalı kapsayıcı ve az kayan pencere: dilimler yerinde', async () => {
+        assert.deepEqual((await full('layouts.html?case=smooth')).runs, bandsFrom(0));
+        assert.deepEqual((await full('layouts.html?case=slight')).runs.slice(0, 6), bandsFrom(0));
+    });
+
+    it('kaydırınca uzayan sayfa: eklenen içerik de alınır', async () => {
+        const { runs } = await full('layouts.html?case=grow');
+        assert.deepEqual(runs.slice(0, 7), [...bandsFrom(0), [3000, 4000, 'abcdef']]);
+    });
+
+    it('yapışkan bölüm başlığı doğal yerinde bir kez görünür', async () => {
+        const { runs } = await full('layouts.html?case=sticky');
+        assert.deepEqual(runs, [[0, 1300, 'ff0000'], [1300, 1360, '111111'], [1360, 3000, '00ff00']]);
+    });
+
+    it('sabit başlık shadow root içinde ya da geçiş animasyonluyken tekrar etmez', async () => {
+        const expected = [[0, 60, '111111'], [60, 500, 'ff0000'], ...bandsFrom(0).slice(1)];
+        assert.deepEqual((await full('layouts.html?case=shadow')).runs, expected);
+        assert.deepEqual((await full('layouts.html?case=transition')).runs, expected);
+    });
+
+    const latest = () => env.swEval('CaptureStore.list().then((rows) => rows[0])');
+
+    async function waitForNew(before) {
+        for (let i = 0; i < 40 && await count() === before; i++) await wait(250);
+        return latest();
+    }
+
+    it('yatay taşan sayfa tüm eniyle alınır; kaydırma çubuğu görüntüye girmez', async () => {
+        const { id, runs } = await full('layouts.html?case=wide');
+        assert.deepEqual(runs, bandsFrom(0));
+        assert.deepEqual(await column(id, 1950), bandsFrom(0));
+        assert.equal((await latest()).width, 2000);
+        const rtl = await full('layouts.html?case=wideRtl', 790);
+        assert.equal((await latest()).width, 2000);
+        assert.deepEqual(rtl.runs, [[0, 900, '800080']]);
+        assert.deepEqual(await column(rtl.id, 810), [[0, 900, '008080']]);
+    });
+
+    it('kendi içinde kayan alandaki uzun öğe tamamıyla alınır ve alan eski konumuna döner', async () => {
+        const page = await open('shell.html');
+        await page.eval('document.getElementById("main").scrollTo(0, 700)');
+        const before = await count();
+        await pressAltShift(env, page, 'E');
+        await env.cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 700, y: 300 }, page.sid);
+        for (const [key, code] of [['ArrowUp', 38], ['Enter', 13]]) {
+            await env.cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code: key, windowsVirtualKeyCode: code }, page.sid);
+            await wait(100);
+        }
+        const { id, height } = await waitForNew(before);
+        assert.equal(height, 3000);
+        assert.deepEqual(await column(id, 300), bandsFrom(0));
+        assert.equal(await page.eval('document.getElementById("main").scrollTop'), 700);
+        await page.close();
+    });
+
+    it('web uygulamasında kenarda bekletilen bölge, kayan alanla birlikte büyür', async () => {
+        const page = await open('shell.html');
+        const before = await count();
+        await pressAltShift(env, page, 'S');
+        const mouse = (type, x, y) => env.cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: 1, clickCount: 1 }, page.sid);
+        const bottom = await page.eval('innerHeight - 5');
+        await mouse('mousePressed', 400, 100);
+        await mouse('mouseMoved', 600, bottom);
+        await page.waitFor('document.getElementById("main").scrollTop > 900', 8000);
+        await mouse('mouseReleased', 600, bottom);
+        const { id, width, height } = await waitForNew(before);
+        assert.equal(width, 200);
+        assert.ok(height > 1400, `yükseklik ${height}`);
+        assert.deepEqual((await column(id, 100)).slice(0, 3), [[0, 400, 'ff0000'], [400, 900, '00ff00'], [900, 1400, '0000ff']]);
+        await page.close();
+    });
+
+    it('gizli pencere: adres yazılmaz, geçmişte görünmez, düzenleyici kapanınca silinir', async () => {
+        const page = await open('demo.html');
+        const before = await count();
+        const id = await env.swEval(`(async () => {
+            const tab = await activeTab();
+            return openEditor(await captureVisible(tab.id), 'visible', false, { ...tab, incognito: true });
+        })()`);
+        const meta = await env.swEval(`CaptureStore.getMeta(${id})`);
+        assert.deepEqual([meta.url, meta.title, meta.private], ['', '', true]);
+        assert.equal(await count(), before);
+        await env.swEval(`chrome.storage.session.get().then((open) => chrome.tabs.remove(Number(Object.keys(open).find((key) => open[key] === ${id}).split(':')[1])))`);
+        await wait(600);
+        assert.equal(await env.swEval(`CaptureStore.get(${id}).then(Boolean)`), false);
+        await page.close();
+    });
+
+    it('hatalar: disk dolu ve erişilemeyen sayfa anlaşılır nedenle bildirilir', async () => {
+        const page = await open('demo.html');
+        const key = await env.swEval(`(async () => {
+            const { put } = IDBObjectStore.prototype;
+            IDBObjectStore.prototype.put = function () { this.transaction.abort(); throw new DOMException('full', 'QuotaExceededError'); };
+            const db = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, 'error');
+            Object.defineProperty(IDBTransaction.prototype, 'error', { configurable: true, get: () => new DOMException('full', 'QuotaExceededError') });
+            try {
+                return await runCapture('visible').then(() => 'opened', errorKey);
+            } finally {
+                IDBObjectStore.prototype.put = put;
+                Object.defineProperty(IDBTransaction.prototype, 'error', db);
+            }
+        })()`);
+        assert.equal(key, 'errStorage');
+        assert.equal(await env.swEval('errorKey(new Error("Cannot access contents of the page."))'), 'errRestricted');
+        assert.equal(await env.swEval('errorKey(new Error("x"))'), 'captureFailed');
+        await page.close();
+    });
+
+    it('uzun öğe: sabit başlık öğenin üstünü örtmez', async () => {
+        const page = await open('layouts.html?case=covered');
+        await page.eval('window.scrollTo(0, 800)');
+        await wait(200);
+        const before = await count();
+        await pressAltShift(env, page, 'E');
+        await click(env, page, { x: 450, y: 400 });
+        for (let i = 0; i < 40 && await count() === before; i++) await wait(250);
+        const [{ id }] = await env.swEval('CaptureStore.list()');
+        assert.deepEqual(await column(id, 50), [[0, 1500, '00aa00']]);
+        await page.close();
+    });
+
+    it('üst üste başlatma: ilk yakalama bozulmadan biter, ikincisi yok sayılır', async () => {
+        const page = await open('tall.html');
+        const before = await count();
+        const [first, second] = await env.swEval('Promise.all([runCapture("full"), sleep(700).then(() => runCapture("full"))])');
+        assert.equal(first.status, 'opened');
+        assert.equal(second.status, 'busy');
+        assert.equal(await count(), before + 1);
+        await page.close();
+    });
+
+    it('yakalama sırasında sekme değişirse iptal edilir; başka sekmenin görüntüsü kaydedilmez', async () => {
+        const other = await open('long.html');
+        const page = await open('tall.html');
+        const before = await count();
+        const work = env.swEval('runCapture("full").then(() => "opened", (error) => error.message)');
+        await wait(2500);
+        await env.focus(other);
+        assert.equal(await work, 'errTabChanged');
+        assert.equal(await count(), before);
+        await page.close();
+        await other.close();
+    });
+
+    it('açık modal: bölge ve öğe seçilir; Esc yalnız seçimi kapatır', async () => {
+        const page = await open('modal.html');
+        await page.eval('document.getElementById("dialog").showModal()');
+        await pressAltShift(env, page, 'S');
+        await pressEscape(env, page);
+        assert.equal(await page.eval('document.querySelector("[data-capturehub]") === null'), true);
+        assert.equal(await page.eval('document.getElementById("dialog").open'), true, 'sayfanın penceresi açık kalır');
+        await pressAltShift(env, page, 'S');
+        await drag(env, page, { x: 60, y: 60 }, { x: 160, y: 120 });
+        await wait(1200);
+        let [meta] = await env.swEval('CaptureStore.list()');
+        assert.deepEqual([meta.mode, meta.width, meta.height], ['region', 100, 60]);
+        assert.deepEqual(await column(meta.id, 50), [[0, 60, '008000']], 'karartma görüntüye girmez');
+        await env.focus(page);
+        await pressAltShift(env, page, 'E');
+        await click(env, page, { x: 100, y: 100 });
+        await wait(1200);
+        [meta] = await env.swEval('CaptureStore.list()');
+        assert.deepEqual([meta.mode, meta.width, meta.height], ['element', 200, 100]);
+        await page.close();
+    });
+
+    it('shadow root içindeki öğe seçilir; ↑ host öğesine çıkar', async () => {
+        const page = await open('modal.html');
+        await pressAltShift(env, page, 'E');
+        await env.cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 50, y: 50 }, page.sid);
+        const label = () => page.eval('document.querySelector("[data-capturehub] span").textContent');
+        assert.match(await label(), /^200 × 100/);
+        await env.cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 }, page.sid);
+        await wait(200);
+        assert.match(await label(), /^400 × 300/);
+        await pressEscape(env, page);
+        await page.close();
+    });
+
+    it('bölge yakalaması başarısız olursa neden simgede gösterilir', async () => {
+        const page = await open('tall.html');
+        await env.swEval('globalThis.realCapture = captureVisible; captureVisible = async () => { throw new Error("errTabChanged"); }; 0');
+        await pressAltShift(env, page, 'S');
+        await drag(env, page, { x: 100, y: 100 }, { x: 300, y: 300 });
+        await wait(600);
+        const badge = await env.swEval('chrome.action.getBadgeText({})');
+        const title = await env.swEval('chrome.action.getTitle({})');
+        await env.swEval('captureVisible = realCapture; 0');
+        assert.equal(badge, '!');
+        assert.match(title, /active tab changed/i);
+        await page.close();
+    });
+
+    it('düzenleyici: kırpma bulanıklığı ve çizgi kalınlığını değiştirmez; silinen kaydın verisi geri yazılmaz', async () => {
+        const page = await open('demo.html');
+        const { id } = await env.swEval('runCapture("visible")');
+        const editor = await env.openExtensionPage(`editor/editor.html?id=${id}`);
+        await editor.waitFor('document.getElementById("info").textContent.length > 0', 10000);
+        const same = await editor.eval(`(async () => {
+            const common = { color: '#ff0000', size: 'm', ref: canvas.width };
+            state.items = [{ type: 'blur', ...common, x1: 100, y1: 100, x2: 300, y2: 200 }, { type: 'rect', ...common, x1: 120, y1: 220, x2: 280, y2: 280 }];
+            render();
+            const pixels = (x, y) => exportCanvas().getContext('2d').getImageData(x, y, 240, 220).data.join();
+            const before = pixels(80, 80);
+            state.cropRect = { x: 80, y: 80, width: 240, height: 220 };
+            await applyCrop();
+            return before === pixels(0, 0);
+        })()`);
+        assert.equal(same, true, 'kırpılan bölge piksel piksel aynı');
+        await env.swEval(`CaptureStore.remove(${id})`);
+        await editor.eval('snapshot(); state.items.pop(); render()');
+        await editor.waitFor('document.getElementById("status").textContent.includes("not found")', 5000);
+        assert.equal(await env.swEval(`CaptureStore.getEdits(${id}).then(Boolean)`), false);
+        await editor.close();
+        await page.close();
+    });
+
+    it('geçmiş: kaydı kalmamış artık düzenlemeler sonraki yakalamada temizlenir', async () => {
+        const page = await open('tall.html');
+        await env.swEval(`new Promise((resolve, reject) => {
+            const request = indexedDB.open('capturehub', 2);
+            request.onsuccess = () => {
+                const tx = request.result.transaction('edits', 'readwrite');
+                tx.objectStore('edits').put({ items: [], base: null }, 99999);
+                tx.oncomplete = () => { request.result.close(); resolve(); };
+                tx.onerror = () => reject(tx.error);
+            };
+        })`);
+        const { id } = await env.swEval('runCapture("visible")');
+        assert.equal(await env.swEval('CaptureStore.getEdits(99999).then(Boolean)'), false);
+        assert.ok(await env.swEval(`CaptureStore.get(${id}).then(Boolean)`));
+        await page.close();
+    });
+});

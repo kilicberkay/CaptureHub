@@ -17,13 +17,10 @@ test('scaleRect: CSS pikselini cihaz pikseline çevirir ve yuvarlar', () => {
     assert.deepEqual(G.scaleRect({ x: 1, y: 1, width: 3, height: 3 }, 1.5), { x: 2, y: 2, width: 5, height: 5 });
 });
 
-test('planSlices: sayfa görünümden kısaysa tek dilim', () => {
-    assert.deepEqual(G.planSlices(800, 900), [0]);
-    assert.deepEqual(G.planSlices(900, 900), [0]);
-});
-
-test('planSlices: son dilim sayfa sonuna hizalanır ve hiçbir piksel atlanmaz', () => {
-    const offsets = G.planSlices(2500, 1000);
+test('planRange: tam sayfada kısa sayfa tek dilim; uzun sayfada son dilim sona hizalanır, piksel atlanmaz', () => {
+    assert.deepEqual(G.planRange(0, 800, 900, 800), [0]);
+    assert.deepEqual(G.planRange(0, 900, 900, 900), [0]);
+    const offsets = G.planRange(0, 2500, 1000, 2500);
     assert.deepEqual(offsets, [0, 1000, 1500]);
     // Her dilim [y, y + görünüm) aralığını kapsar; birleşimi tüm sayfayı örtmeli
     const covered = new Set();
@@ -31,15 +28,16 @@ test('planSlices: son dilim sayfa sonuna hizalanır ve hiçbir piksel atlanmaz',
     for (let i = 0; i < 2500; i++) assert.ok(covered.has(i), `piksel ${i} yakalanmadı`);
 });
 
-test('fixedShown: üst sabit öğe yalnız ilk, alt sabit öğe yalnız son dilimde görünür', () => {
-    // 3 dilim, görünüm 1000 px
-    assert.equal(G.fixedShown(0, 3, 40, 1000), true, 'üst başlık ilk dilimde');
-    assert.equal(G.fixedShown(1, 3, 40, 1000), false, 'üst başlık ortadaki dilimde gizlenir');
-    assert.equal(G.fixedShown(2, 3, 960, 1000), true, 'alt bar son dilimde');
-    assert.equal(G.fixedShown(0, 3, 960, 1000), false, 'alt bar ilk dilimde gizlenir');
+test('fixedShown: üst öğe ve yan menü yalnız sayfa başında, alt öğe yalnız sonunda, ortadaki hiç görünmez', () => {
+    const shown = (rect) => [[true, false], [false, false], [false, true]].map(([first, last]) => G.fixedShown(first, last, rect, 1200, 1000));
+    assert.deepEqual(shown({ top: 0, width: 1200, height: 80 }), [true, false, false], 'üst başlık');
+    assert.deepEqual(shown({ top: 0, width: 200, height: 1000 }), [true, false, false], 'yan menü');
+    assert.deepEqual(shown({ top: 920, width: 1200, height: 80 }), [false, false, true], 'alt bar');
+    assert.deepEqual(shown({ top: 480, width: 40, height: 40 }), [false, false, false], 'yüzen düğme');
+    assert.equal(G.fixedShown(true, true, { top: 480, width: 40, height: 40 }, 1200, 1000), true, 'tek dilimde hep görünür');
 });
 
-test('fixedShown: ortadaki sabit öğe her dilimde gizlenir; tek dilimde her zaman görünür', () => {
-    for (let i = 0; i < 3; i++) assert.equal(G.fixedShown(i, 3, 500, 1000), false);
-    assert.equal(G.fixedShown(0, 1, 500, 1000), true);
+test('foldText: Türkçe İ, I ve ı ile i aynı sayılır', () => {
+    assert.ok(G.foldText('İstanbul Gezisi').includes(G.foldText('istanbul')));
+    assert.ok(G.foldText('ISPARTA').includes(G.foldText('ısparta')));
 });

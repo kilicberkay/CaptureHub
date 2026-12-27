@@ -8,12 +8,17 @@ const RENDER_WAIT_MS = 250;
 // Tembel görseller için ön kaydırmada her konumda bekleme ve görsellerin yüklenmesi için en uzun bekleme
 const PRELOAD_STEP_MS = 120;
 const PRELOAD_TIMEOUT_MS = 1500;
+// Sayfa sonunda, kaydırdıkça eklenen içeriğin gelmesi için bekleme
+const PRELOAD_END_MS = 400;
+// Sabit öğeler gizlendikten sonra yeniden çizim için bekleme
+const HIDE_WAIT_MS = 60;
 // Hata nedeni simgenin ipucunda bu kadar kalır
 const ERROR_TITLE_MS = 8000;
 // ponytail: tuval yüksekliği CaptureGeometry.maxCanvasHeight ile sınırlı (dar sayfada 32000 px). Sınır: aşan kısım
 // yakalanmaz, kayıt truncated olarak işaretlenir ve düzenleyici uyarı gösterir. Yükseltme: parçalı (çok görüntülü) kayıt.
 const BADGE_COLOR = '#c2185b';
-const RESTRICTED_URL = /^(chrome|chrome-extension|edge|about|devtools|view-source):/;
+// Chrome, uzantıların kendi mağazasında çalışmasına da izin vermez
+const RESTRICTED_URL = /^((chrome|chrome-extension|edge|about|devtools|view-source):|https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore)(\/|$))/;
 
 let lastCaptureAt = 0;
 
@@ -32,98 +37,119 @@ async function activeTab() {
     return tab;
 }
 
-// Görünen alanı PNG olarak döndürür. Çağrılar arasındaki kota beklemesi burada yapılır.
-async function captureVisible(windowId) {
+// Sekmenin görünen alanını PNG olarak döndürür. Çağrılar arasındaki kota beklemesi burada yapılır.
+// captureVisibleTab pencerenin etkin sekmesini alır: başka sekmenin görüntüsü karışmasın diye önce ve sonra denetlenir.
+async function captureVisible(tabId) {
     const wait = lastCaptureAt + CAPTURE_INTERVAL_MS - Date.now();
     if (wait > 0) await sleep(wait);
+    const tab = await chrome.tabs.get(tabId);
+    if (!tab.active) throw new Error('errTabChanged');
     lastCaptureAt = Date.now();
-    const dataUrl = await chrome.tabs.captureVisibleTab(windowId, { format: 'png' });
+    const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+    if (!(await chrome.tabs.get(tabId)).active) throw new Error('errTabChanged');
     return (await fetch(dataUrl)).blob();
 }
 
 // Aşağıdaki işlevler sayfada çalışır; kendi kapsamları dışına (servis çalışanı) bağlı değildir.
 // CaptureGeometry yalnızca geometry.js enjekte edildikten sonra kullanılabilir.
 
-// Kaydırılacak ölçüleri belirler. Pencere kaydırılamıyorsa ve ekranın büyük kısmını kaplayan tek bir
-// kaydırılabilir kapsayıcı varsa onu kullanır.
-function measurePage() {
-    const windowHeight = window.innerHeight;
-    let container = null;
-    if (document.documentElement.scrollHeight <= windowHeight + 1) {
+// Kaydırılacak ölçüleri belirler. Pencere hiç kaymıyorsa ya da çok az kayıyorsa ve ekranın büyük kısmını kaplayan,
+// daha uzun bir kaydırılabilir kapsayıcı (body dahil) varsa onu kullanır. Durum window.__capturehub içinde tutulur.
+// selected: seçicinin bulduğu kapsayıcı (window.__capturehubScroller) kullanılır. wide: yatay taşan sayfanın tüm eni ölçülür.
+function measurePage(selected, wide) {
+    const root = document.scrollingElement || document.documentElement;
+    // clientWidth/clientHeight: pencerenin kaydırma çubukları dilimlere girmesin
+    const width = root.clientWidth;
+    const height = root.clientHeight;
+    const windowRange = root.scrollHeight - height;
+    const state = { scroller: selected ? window.__capturehubScroller : null, clip: null, windowX: window.scrollX, windowY: window.scrollY, originX: 0, scrollY: window.scrollY, restore: [], hidden: [] };
+    window.__capturehub = state;
+    if (!selected && windowRange < height * 0.25) {
         let bestArea = 0;
-        for (const el of document.querySelectorAll('body *')) {
-            if (el.clientHeight < 1 || el.scrollHeight <= el.clientHeight + 1) continue;
+        for (const el of CaptureGeometry.deepElements(document)) {
+            if (el === root || el.clientHeight < height * 0.6 || el.scrollHeight - el.clientHeight <= Math.max(1, windowRange)) continue;
             if (!/(auto|scroll)/.test(getComputedStyle(el).overflowY)) continue;
             const rect = el.getBoundingClientRect();
             if (rect.width * rect.height > bestArea) {
                 bestArea = rect.width * rect.height;
-                container = el;
+                state.scroller = el;
             }
         }
     }
-    if (container && container.getBoundingClientRect().height < windowHeight * 0.6) container = null;
-
-    if (container) {
+    const page = { scrollY: state.scrollY, viewportWidth: window.innerWidth, width, height, contentWidth: width, dpr: window.devicePixelRatio };
+    if (state.scroller) {
+        const el = state.scroller;
         // ponytail: kapsayıcı görünüme sığdırılır. Sınır: görünümden yüksek kapsayıcı yalnızca görünen kısmıyla yakalanır.
         // Yükseltme: kapsayıcıyı parça parça kaydırıp birleştirme eklenince.
-        container.scrollIntoView({ block: 'nearest' });
-        container.setAttribute('data-capturehub-scroll', '');
-        const box = container.getBoundingClientRect();
-        const clip = CaptureGeometry.clampRect({
-            x: box.left + container.clientLeft, y: box.top + container.clientTop,
-            width: container.clientWidth, height: container.clientHeight
-        }, window.innerWidth, windowHeight);
-        return {
-            scrollY: container.scrollTop, viewportHeight: clip.height, pageHeight: container.scrollHeight,
-            clip, viewportWidth: window.innerWidth, inContainer: true
-        };
+        el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        state.scrollY = el.scrollTop;
+        const box = el.getBoundingClientRect();
+        // Seçilen aralıkta çevre (üst çubuk, menü) eklenmez: çerçeve tüm görünüm sayılır
+        const frame = selected ? { x: 0, y: 0, width, height }
+            : CaptureGeometry.clampRect({ x: box.left, y: box.top, width: box.width, height: box.height }, width, height);
+        state.clip = CaptureGeometry.clampRect({
+            x: box.left + el.clientLeft, y: box.top + el.clientTop, width: el.clientWidth, height: el.clientHeight
+        }, width, height);
+        return { ...page, clip: state.clip, frame, viewportHeight: state.clip.height, pageHeight: el.scrollHeight, inContainer: true, cut: state.clip.height < el.clientHeight - 1 };
     }
-    // Kırpma genişliği clientWidth: sayfanın dikey kaydırma çubuğu her dilimde tekrar edip görüntüye girmesin
-    return {
-        scrollY: window.scrollY, viewportHeight: windowHeight,
-        pageHeight: Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0),
-        clip: { x: 0, y: 0, width: document.documentElement.clientWidth, height: windowHeight }, viewportWidth: window.innerWidth
-    };
+    state.clip = { x: 0, y: 0, width, height };
+    // ponytail: küçük taşmalar (%5'e kadar) çoğunlukla sayfa kusurudur ve alınmaz. Sınır: o kısım görüntüye girmez.
+    // Yükseltme: gerçek içerik kesildiği bildirilirse eşik düşürülür.
+    const hidden = [document.documentElement, document.body].some((el) => el && /(hidden|clip)/.test(getComputedStyle(el).overflowX));
+    if (wide && !hidden && root.scrollWidth > width * 1.05) {
+        page.contentWidth = Math.min(root.scrollWidth, Math.floor(32000 / page.dpr));
+        // Sağdan sola sayfalarda yatay konum eksidir: en soldaki konum sıfır kabul edilir
+        window.scrollTo({ left: -1e7, behavior: 'instant' });
+        state.originX = window.scrollX;
+    }
+    return { ...page, clip: state.clip, frame: state.clip, viewportHeight: height, pageHeight: root.scrollHeight, inContainer: false };
 }
 
-// Sabit ve yapışkan öğeleri dilime göre gizler: üst başlık yalnız ilk dilimde, alt bar yalnız son dilimde görünür
-function applyFixedVisibility(index, count) {
-    for (const item of window.__capturehubFixed || []) item.el.style.visibility = item.visibility;
-    if (count <= 1) return;
-    window.__capturehubFixed = [];
-    for (const el of document.querySelectorAll('body *')) {
-        const position = getComputedStyle(el).position;
-        if (position !== 'fixed' && position !== 'sticky') continue;
+// Kaydırmadan sonra çağrılır. Yapışkan öğeler doğal yerlerine sabitlenir (bir kez görünürler); sabit öğeler dilime göre
+// gizlenir: üst başlık ve yan menü yalnız sayfa başında (first), alt bar yalnız sayfa sonunda (last) görünür.
+function applyFixedVisibility(first, last) {
+    const state = window.__capturehub;
+    for (const undo of state.hidden.splice(0)) undo();
+    if (first && last) return;
+    // Kaydırılan alanı içeren sabit kabuk gizlenirse sayfanın tamamı boş çıkar
+    const shells = new Set();
+    for (let node = state.scroller; node; node = node.assignedSlot || node.parentNode || node.host) shells.add(node);
+    const { clip } = state;
+    for (const el of CaptureGeometry.deepElements(document)) {
+        const { position } = getComputedStyle(el);
+        if (position === 'sticky') {
+            state.restore.push(CaptureGeometry.overrideStyle(el, {
+                transition: 'none', position: 'relative', top: 'auto', right: 'auto', bottom: 'auto', left: 'auto'
+            }));
+        }
+        if (position !== 'fixed' || shells.has(el)) continue;
         const rect = el.getBoundingClientRect();
         if (rect.width === 0 || rect.height === 0) continue;
-        if (CaptureGeometry.fixedShown(index, count, rect.top + rect.height / 2, window.innerHeight)) continue;
-        window.__capturehubFixed.push({ el, visibility: el.style.visibility });
-        el.style.visibility = 'hidden';
+        // Kapsayıcının dışındaki öğeler (üst çubuk, menü) görüntüye zaten bir kez girer
+        const outside = rect.right <= clip.x || rect.left >= clip.x + clip.width || rect.bottom <= clip.y || rect.top >= clip.y + clip.height;
+        if (outside || CaptureGeometry.fixedShown(first, last, rect, window.innerWidth, window.innerHeight)) continue;
+        // opacity: görünürlüğü kendi belirleyen alt öğeler de gizlenir; geçiş animasyonu kapatılır
+        state.hidden.push(CaptureGeometry.overrideStyle(el, { transition: 'none', opacity: '0' }));
     }
 }
 
-// Kaydırma animasyonlu olmasın diye anlık yapılır; gerçek konum okunup döndürülür
-function scrollPageTo(y) {
-    const container = document.querySelector('[data-capturehub-scroll]');
-    if (container) {
-        container.scrollTop = y;
-        return container.scrollTop;
-    }
-    window.scrollTo({ top: y, behavior: 'instant' });
-    return window.scrollY;
+// Kaydırma animasyonlu olmasın diye anlık yapılır; gerçek konum ve güncel yükseklik okunup döndürülür. x null ise yatay konum korunur.
+function scrollPageTo(y, x) {
+    const { scroller, originX } = window.__capturehub;
+    (scroller || window).scrollTo({ top: y, behavior: 'instant', ...(x === null ? {} : { left: originX + x }) });
+    return scroller
+        ? { x: 0, y: scroller.scrollTop, pageHeight: scroller.scrollHeight }
+        : { x: x === null ? 0 : window.scrollX - originX, y: window.scrollY, pageHeight: (document.scrollingElement || document.documentElement).scrollHeight };
 }
 
-// Kullanıcının kaldığı konuma döner ve geçici işaretleri temizler
-function restorePage(scrollY) {
-    for (const item of window.__capturehubFixed || []) item.el.style.visibility = item.visibility;
-    window.__capturehubFixed = [];
-    const container = document.querySelector('[data-capturehub-scroll]');
-    if (container) {
-        container.scrollTop = scrollY;
-        container.removeAttribute('data-capturehub-scroll');
-    } else {
-        window.scrollTo({ top: scrollY, behavior: 'instant' });
-    }
+// Kullanıcının kaldığı konuma döner ve geçici stilleri geri alır
+function restorePage() {
+    const state = window.__capturehub;
+    if (!state) return;
+    for (const undo of [...state.hidden, ...state.restore]) undo();
+    if (state.scroller) state.scroller.scrollTo({ top: state.scrollY, behavior: 'instant' });
+    window.scrollTo({ left: state.windowX, top: state.windowY, behavior: 'instant' });
+    delete window.__capturehub;
 }
 
 // Sayfada çalışır: tamamlanmamış görsellerin yüklenmesini (ya da hata vermesini) en fazla timeout kadar bekler
@@ -136,59 +162,104 @@ function waitForImages(timeout) {
     return Promise.race([Promise.all(loaded), new Promise((resolve) => setTimeout(resolve, timeout))]).then(() => pending.length);
 }
 
-// Tembel (loading="lazy") görseller görünüme girmeden yüklenmez: dilimlerden önce sayfa hızla kaydırılır
-async function preloadImages(target, offsets) {
-    for (const y of offsets) {
-        await chrome.scripting.executeScript({ target, func: scrollPageTo, args: [y] });
+// Tembel (loading="lazy") görseller ve kaydırdıkça eklenen içerik görünüme girmeden yüklenmez: dilimlerden önce sayfa
+// from konumundan end'e kadar hızla kaydırılır. Sayfa uzadıkça devam eder; son yüksekliği döndürür.
+async function preloadPage(target, page, from, end) {
+    let y = from;
+    for (;;) {
+        const [{ result }] = await chrome.scripting.executeScript({ target, func: scrollPageTo, args: [y, null] });
         await sleep(PRELOAD_STEP_MS);
+        let last = Math.min(end, result.pageHeight) - page.viewportHeight;
+        if (y >= last) {
+            await sleep(PRELOAD_END_MS);
+            await chrome.scripting.executeScript({ target, func: waitForImages, args: [PRELOAD_TIMEOUT_MS] });
+            const [{ result: settled }] = await chrome.scripting.executeScript({ target, func: scrollPageTo, args: [y, null] });
+            last = Math.min(end, settled.pageHeight) - page.viewportHeight;
+            if (y >= last) return settled.pageHeight;
+        }
+        y = Math.min(y + page.viewportHeight, last);
     }
-    await chrome.scripting.executeScript({ target, func: waitForImages, args: [PRELOAD_TIMEOUT_MS] });
 }
 
 // Tüm sayfayı ya da (range verilirse) sayfa koordinatında { top, height } aralığını kaydırarak yakalar.
-// Görünümden uzun öğe ve bölge bu yolla tamamıyla alınır.
-async function captureFullPage(tab, range = null) {
+// Görünümden uzun öğe ve bölge bu yolla tamamıyla alınır. selected: aralık, seçicinin bulduğu kapsayıcının koordinatındadır.
+// Aralık alınamıyorsa (kapsayıcı seçilmemiş ya da görünümden yüksek) yalnız inContainer döner.
+async function captureFullPage(tab, range = null, selected = false) {
     const target = { tabId: tab.id };
     await chrome.scripting.executeScript({ target, files: ['scripts/geometry.js'] });
-    const [{ result: page }] = await chrome.scripting.executeScript({ target, func: measurePage });
+    const [{ result: page }] = await chrome.scripting.executeScript({ target, func: measurePage, args: [selected, !range] });
     const top = range ? range.top : 0;
-    const height = range ? range.height : page.pageHeight;
-    const offsets = range
-        ? CaptureGeometry.planRange(top, height, page.viewportHeight, page.pageHeight)
-        : CaptureGeometry.planSlices(page.pageHeight, page.viewportHeight);
     const slices = [];
+    let height;
     try {
-        if (offsets.length > 1) await preloadImages(target, offsets);
-        for (let i = 0; i < offsets.length; i++) {
-            await chrome.scripting.executeScript({ target, func: applyFixedVisibility, args: [i, offsets.length] });
-            const [{ result: actualY }] = await chrome.scripting.executeScript({ target, func: scrollPageTo, args: [offsets[i]] });
+        if (range && page.inContainer && (!selected || page.cut)) return { inContainer: true };
+        // Tuvale sığmayan kısım boşuna kaydırılıp yakalanmaz (sonsuz akışta kaydırma da burada durur)
+        const limit = top + Math.ceil(CaptureGeometry.maxCanvasHeight(page.contentWidth * page.dpr) / page.dpr);
+        if (page.pageHeight > page.viewportHeight) {
+            page.pageHeight = await preloadPage(target, page, top, range ? Math.min(limit, top + range.height) : limit);
+        }
+        height = Math.min(range ? range.height : page.pageHeight, page.pageHeight - top);
+        const offsets = CaptureGeometry.planRange(top, height, page.viewportHeight, page.pageHeight).filter((y) => y < limit);
+        const end = page.pageHeight - page.viewportHeight;
+        // Yatay taşan sayfada her satır soldan sağa birkaç dilimde alınır
+        const columns = page.contentWidth > page.width ? CaptureGeometry.planRange(0, page.contentWidth, page.width, page.contentWidth) : [null];
+        const steps = offsets.flatMap((y) => columns.map((x) => ({ x, y })));
+        for (const { x, y } of steps) {
+            const [{ result: scrolled }] = await chrome.scripting.executeScript({ target, func: scrollPageTo, args: [y, x] });
             await sleep(RENDER_WAIT_MS);
-            slices.push({ y: actualY, blob: await captureVisible(tab.windowId) });
-            setBadge(`${i + 1}/${offsets.length}`);
+            // Sabit öğeler kaydırmadan sonra aranır: kaydırınca sabitlenen başlıklar da bulunur
+            await chrome.scripting.executeScript({ target, func: applyFixedVisibility, args: [!x && y <= 0, !x && y >= end] });
+            await sleep(HIDE_WAIT_MS);
+            slices.push({ x: scrolled.x, y: scrolled.y, blob: await captureVisible(tab.id) });
+            setBadge(`${slices.length}/${steps.length}`);
         }
     } finally {
-        await chrome.scripting.executeScript({ target, func: restorePage, args: [page.scrollY] });
+        await chrome.scripting.executeScript({ target, func: restorePage });
         setBadge('');
     }
-    return stitch(slices, page, top, Math.min(height, page.pageHeight - top));
+    return stitch(slices, page, top, height);
 }
 
-// Dilimleri, her birinin kaydırma konumuna göre tek bir tuvalde birleştirir; tuval aralığın başından başlar
+// Dilimleri, her birinin kaydırma konumuna göre tek bir tuvalde birleştirir; tuval aralığın başından başlar.
+// Kapsayıcı kayıyorsa çevresi (frame dışı) bir kez eklenir: üst çubuk ve yan menüler ilk dilimden, alt çubuk son dilimden.
 async function stitch(slices, page, top, height) {
     const first = await createImageBitmap(slices[0].blob);
     const scale = first.width / page.viewportWidth;
-    first.close();
+    const px = (value) => Math.round(value * scale);
     const crop = CaptureGeometry.scaleRect(page.clip, scale);
-    const fullHeight = Math.round(height * scale);
-    const maxHeight = CaptureGeometry.maxCanvasHeight(crop.width);
-    const canvas = new OffscreenCanvas(crop.width, Math.min(fullHeight, maxHeight));
+    const { frame } = page;
+    const left = px(frame.x);
+    const above = px(frame.y);
+    const rightX = px(frame.x + frame.width);
+    const right = px(page.width) - rightX;
+    const belowY = px(frame.y + frame.height);
+    const below = px(page.height) - belowY;
+    const contentWidth = page.contentWidth > page.width ? px(page.contentWidth) : crop.width;
+    const width = left + contentWidth + right;
+    const fullHeight = above + px(height) + below;
+    const maxHeight = CaptureGeometry.maxCanvasHeight(width);
+    const canvas = new OffscreenCanvas(width, Math.min(fullHeight, maxHeight));
     const ctx = canvas.getContext('2d');
     for (const slice of slices) {
         const bitmap = await createImageBitmap(slice.blob);
-        ctx.drawImage(bitmap, crop.x, crop.y, crop.width, crop.height, 0, Math.round((slice.y - top) * scale), crop.width, crop.height);
+        ctx.drawImage(bitmap, crop.x, crop.y, crop.width, crop.height, left + px(slice.x), above + px(slice.y - top), crop.width, crop.height);
+        if (below > 0 && slice === slices.at(-1)) {
+            ctx.drawImage(bitmap, crop.x, belowY, crop.width, below, left, above + px(height), crop.width, below);
+        }
         bitmap.close();
     }
-    return { canvas, scale, inContainer: Boolean(page.inContainer), truncated: fullHeight > maxHeight };
+    if (above > 0) ctx.drawImage(first, crop.x, 0, crop.width, above, left, 0, crop.width, above);
+    // Yan sütunlar bir ekran yüksekliğindedir; altları son piksel satırıyla (zemin rengi) uzatılır
+    const sideHeight = px(page.height);
+    for (const [fromX, toX, sideWidth] of [[0, 0, left], [rightX, left + crop.width, right]]) {
+        if (sideWidth <= 0) continue;
+        ctx.drawImage(first, fromX, 0, sideWidth, sideHeight, toX, 0, sideWidth, sideHeight);
+        if (canvas.height > sideHeight) {
+            ctx.drawImage(first, fromX, sideHeight - 1, sideWidth, 1, toX, sideHeight, sideWidth, canvas.height - sideHeight);
+        }
+    }
+    first.close();
+    return { canvas, scale, inContainer: false, truncated: fullHeight > maxHeight };
 }
 
 async function canvasBlob(canvas) {
@@ -215,27 +286,25 @@ async function cropTo(source, rect, scale) {
 
 // Seçim sayfa koordinatındadır (rect) ve seçim anındaki kaydırma (scroll) ile gelir. Görünüme sığıyorsa görünen alandan
 // kırpılır; sığmıyorsa (uzun öğe, kenarda kaydırılarak büyütülen bölge) o aralık kaydırılıp birleştirilerek alınır.
-// ponytail: yakalama, seçimin yapıldığı sekmenin aktif olduğu varsayımıyla alınır. Sınır: seçim sırasında sekme
-// değiştirilirse başka sekmenin görüntüsü kırpılır. Kaydırılabilir kapsayıcı içindeki uzun öğe görünen kısmıyla alınır.
-// Yükseltme: sekme kimliğiyle yakalama (debugger API) ve kapsayıcı içinde aralık yakalama gerekirse.
-async function finishRegion(sender, { mode, rect, scroll, viewport }) {
+// container: seçimin bir kısmı kendi içinde kayan bir alanda gizliyse o alanın koordinatındaki dikdörtgen; alan kaydırılarak alınır.
+async function finishRegion(sender, { mode, rect, container, scroll, viewport }) {
     const inView = { x: rect.x - scroll.x, y: rect.y - scroll.y, width: rect.width, height: rect.height };
     const fits = inView.y >= 0 && inView.y + inView.height <= viewport.height + 1;
     let blob;
     let truncated = false;
-    if (fits) {
-        const bitmap = await createImageBitmap(await captureVisible(sender.tab.windowId));
+    if (fits && !container) {
+        const bitmap = await createImageBitmap(await captureVisible(sender.tab.id));
         blob = await cropTo(bitmap, inView, bitmap.width / viewport.width);
         bitmap.close();
     } else {
-        const strip = await captureFullPage(sender.tab, { top: rect.y, height: rect.height });
-        // Kapsayıcı içindeki sayfalarda aralık yakalanamaz; görünen kısım kırpılır
+        const strip = await captureFullPage(sender.tab, { top: (container || rect).y, height: rect.height }, Boolean(container));
+        // Aralık yakalanamadıysa görünen kısım kırpılır
         if (strip.inContainer) {
-            const bitmap = await createImageBitmap(await captureVisible(sender.tab.windowId));
+            const bitmap = await createImageBitmap(await captureVisible(sender.tab.id));
             blob = await cropTo(bitmap, inView, bitmap.width / viewport.width);
             bitmap.close();
         } else {
-            blob = await cropTo(strip.canvas, { x: inView.x, y: 0, width: rect.width, height: strip.canvas.height / strip.scale }, strip.scale);
+            blob = await cropTo(strip.canvas, { x: container ? container.x : inView.x, y: 0, width: rect.width, height: strip.canvas.height / strip.scale }, strip.scale);
             truncated = strip.truncated;
         }
     }
@@ -247,11 +316,25 @@ async function finishRegion(sender, { mode, rect, scroll, viewport }) {
 async function openEditor(blob, mode, truncated, tab) {
     const bitmap = await createImageBitmap(blob);
     const meta = { mode, width: bitmap.width, height: bitmap.height, truncated, url: tab.url || '', title: tab.title || '' };
+    // Gizli penceredeki yakalama geçmişe girmez, adresi yazılmaz ve düzenleyici sekmesi kapanınca silinir
+    if (tab.incognito) Object.assign(meta, { url: '', title: '', private: true });
     bitmap.close();
     const id = await CaptureStore.save(blob, meta);
-    await chrome.tabs.create({ url: chrome.runtime.getURL(`editor/editor.html?id=${id}`) });
+    const editor = await chrome.tabs.create({ url: chrome.runtime.getURL(`editor/editor.html?id=${id}`) });
+    if (tab.incognito) await chrome.storage.session.set({ [`private:${editor.id}`]: id });
     return id;
 }
+
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+    const key = `private:${tabId}`;
+    const { [key]: id } = await chrome.storage.session.get(key);
+    if (id === undefined) return;
+    await CaptureStore.remove(id);
+    await chrome.storage.session.remove(key);
+});
+
+// Tarayıcı düzenleyici açıkken kapandıysa gizli yakalama açılışta silinir
+chrome.runtime.onStartup.addListener(() => CaptureStore.removePrivate());
 
 // Gecikme sırasında rozette geri sayım gösterilir; sekme değişirse yakalama yapılmaz
 async function countdown(seconds) {
@@ -262,7 +345,28 @@ async function countdown(seconds) {
     setBadge('');
 }
 
-async function runCapture(mode) {
+// Aynı anda tek yakalama: iki yakalama aynı sayfayı kaydırıp birbirini bozar. Süren yakalama rozette görünür;
+// bu sırada gelen yeni istek yok sayılır, tamamlanmış bir seçim ise sırasını bekler.
+let running = null;
+function exclusive(work) {
+    const mine = work().finally(() => {
+        if (running === mine) running = null;
+    });
+    running = mine;
+    return mine;
+}
+
+async function finishSelection(sender, message) {
+    while (running) await running.catch(() => {});
+    return exclusive(() => finishRegion(sender, message));
+}
+
+function runCapture(mode) {
+    if (running) return Promise.resolve({ status: 'busy' });
+    return exclusive(() => startCapture(mode));
+}
+
+async function startCapture(mode) {
     const tab = await activeTab();
     if (mode === 'region' || mode === 'element') {
         await startSelection(tab, mode);
@@ -275,14 +379,20 @@ async function runCapture(mode) {
         const result = await captureFullPage(tab);
         return { status: 'opened', id: await openEditor(await canvasBlob(result.canvas), mode, result.truncated, tab) };
     }
-    return { status: 'opened', id: await openEditor(await captureVisible(tab.windowId), mode, false, tab) };
+    return { status: 'opened', id: await openEditor(await captureVisible(tab.id), mode, false, tab) };
 }
 
-// Kısayol ve sağ tık menüsünden başlayan yakalamada popup yoktur: neden rozetle birlikte simgenin ipucuna yazılır
+// Hatanın çeviri anahtarı: Chrome'un İngilizce teknik iletileri kullanıcıya gösterilmez
+function errorKey(error) {
+    if (/^err[A-Z]/.test(error.message)) return error.message;
+    return /cannot access|cannot be scripted|missing host permission/i.test(error.message) ? 'errRestricted' : 'captureFailed';
+}
+
+// Kısayol, sağ tık menüsü ve sayfadaki seçimden başlayan yakalamada popup yoktur: neden rozetle birlikte simgenin ipucuna yazılır
 let errorTitleTimer = null;
 function reportFailure(error) {
     console.error('CaptureHub:', error);
-    const reason = chrome.i18n.getMessage(error.message) || chrome.i18n.getMessage('captureFailed');
+    const reason = chrome.i18n.getMessage(errorKey(error));
     setBadge('!');
     chrome.action.setTitle({ title: `CaptureHub: ${reason}` });
     clearTimeout(errorTitleTimer);
@@ -295,9 +405,13 @@ function reportFailure(error) {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     let work = null;
     if (message.action === 'capture') work = runCapture(message.mode);
-    if (message.action === 'region-selected') work = finishRegion(sender, message);
+    if (message.action === 'region-selected') {
+        // Seçici sayfada hata gösteremez: neden rozete ve simgenin ipucuna yazılır
+        work = finishSelection(sender, message);
+        work.catch(reportFailure);
+    }
     if (!work) return false;
-    work.then((result) => sendResponse({ ok: true, ...result }), (error) => sendResponse({ ok: false, error: error.message }));
+    work.then((result) => sendResponse({ ok: true, ...result }), (error) => sendResponse({ ok: false, error: errorKey(error) }));
     return true;
 });
 
@@ -315,6 +429,7 @@ const MENU_ITEMS = [
 
 chrome.runtime.onInstalled.addListener(async () => {
     // Güncellemede eski öğeler kalırsa aynı kimlikle oluşturmak hata verir; önce temizlenir
+    await CaptureStore.removePrivate();
     await chrome.contextMenus.removeAll();
     for (const [id, message] of MENU_ITEMS) {
         chrome.contextMenus.create({ id, title: chrome.i18n.getMessage(message), contexts: ['action'] });

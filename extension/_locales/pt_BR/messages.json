@@ -32,6 +32,9 @@
   "errTabChanged": {
     "message": "A aba ativa mudou; captura cancelada."
   },
+  "errStorage": {
+    "message": "Espaço em disco insuficiente. Libere espaço ou exclua capturas do histórico."
+  },
   "captureFailed": {
     "message": "Não foi possível iniciar a captura."
   }

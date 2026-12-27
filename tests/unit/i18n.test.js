@@ -25,12 +25,20 @@ test('i18n: her dilde İngilizceyle aynı anahtarlar, boş değer yok, yer tutuc
     }
 });
 
-test('i18n: dil çözümleme bölgeli kodu tabloyla eşler, bilinmeyeni İngilizceye düşürür', () => {
+// Node'un navigator.language değeri makinenin dilidir; sonuç ona bağlı olmasın
+function setBrowserLanguage(language) {
+    Object.defineProperty(globalThis, 'navigator', { value: { language }, configurable: true });
+}
+
+test('i18n: dil çözümleme bölgeli kodu tabloyla eşler, bilinmeyeni tarayıcı diline, o da yoksa İngilizceye düşürür', () => {
+    setBrowserLanguage('xx');
     assert.equal(I18N.resolve('pt-BR'), 'pt_BR');
     assert.equal(I18N.resolve('zh-CN'), 'zh_CN');
     assert.equal(I18N.resolve('pt'), 'pt_BR');
     assert.equal(I18N.resolve('xx'), 'en');
     assert.equal(I18N.resolve('auto'), 'en');
+    setBrowserLanguage('tr-TR');
+    assert.equal(I18N.resolve('auto'), 'tr');
 });
 
 test('_locales: 15 klasör, her biri manifest, komut ve sağ tık menüsü başlıklarını içerir; extDescription ≤132', () => {

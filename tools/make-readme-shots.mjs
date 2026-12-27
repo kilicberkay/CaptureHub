@@ -55,7 +55,7 @@ async function main() {
         await demo.eval(HIDE_SCROLLBARS);
         // Komut kısayolu activeTab iznini verir
         await env.focus(demo);
-        await pressAltShift(env, demo, 'R');
+        await pressAltShift(env, demo, 'S');
         await pressEscape(env, demo);
         const targets = await demoTargets(demo);
         // Geçmiş ve popup listesinde dört mod da görünsün diye her moddan bir gerçek yakalama
@@ -67,7 +67,7 @@ async function main() {
         await click(env, demo, { x: targets.bar.x, y: targets.bar.y + 20 });
         await wait(800);
         await env.focus(demo);
-        await pressAltShift(env, demo, 'R');
+        await pressAltShift(env, demo, 'S');
         await drag(env, demo, { x: 40, y: 120 }, { x: 640, y: 420 });
         await wait(800);
         await env.focus(demo);
@@ -94,7 +94,7 @@ async function main() {
                 await stopSelector(env, demo);
                 await wait(300);
 
-                await startSelector(env, demo, 'R', 'region');
+                await startSelector(env, demo, 'S', 'region');
                 const end = { x: chart.x + chart.w + 10, y: chart.y + chart.h + 10 };
                 await mouse('mousePressed', chart.x - 10, chart.y - 10, 1);
                 await mouse('mouseMoved', end.x - 100, end.y - 60, 1);

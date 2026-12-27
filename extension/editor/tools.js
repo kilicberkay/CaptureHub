@@ -21,6 +21,24 @@ var CaptureTools = (() => {
         return luminance(hex) > 0.3;
     }
 
+    // Geri alma listesini adım sayısına ve taban görüntülerin toplam pikseline göre sınırlar (en eskiden atar, son adım
+    // hep kalır): uzun görüntüde her taban değişikliği yüzlerce MB tutabilir
+    function trimHistory(past, maxEntries, maxPixels) {
+        const bases = new Set();
+        let pixels = 0;
+        let start = past.length;
+        while (start > 0 && past.length - start < maxEntries) {
+            const { base } = past[start - 1];
+            if (!bases.has(base)) {
+                bases.add(base);
+                pixels += base.width * base.height;
+            }
+            if (pixels > maxPixels && start < past.length) break;
+            start--;
+        }
+        return past.slice(start);
+    }
+
     function strokeFor(width, size) {
         return Math.max(2, Math.round((width / 400) * SIZE_FACTOR[size]));
     }
@@ -60,9 +78,9 @@ var CaptureTools = (() => {
     }
 
     // Bulanıklaştırma: bölgeyi kaba bir ızgaraya indirip büyütür; piksel bloklu bir gizleme
-    function pixelate(ctx, { x, y, width, height }) {
+    function pixelate(ctx, { x, y, width, height }, refWidth) {
         if (width < 1 || height < 1) return;
-        const block = Math.max(6, Math.round(ctx.canvas.width / 80));
+        const block = Math.max(6, Math.round(refWidth / 80));
         const small = document.createElement('canvas');
         small.width = Math.max(1, Math.round(width / block));
         small.height = Math.max(1, Math.round(height / block));
@@ -73,7 +91,8 @@ var CaptureTools = (() => {
     }
 
     function paintItem(ctx, item) {
-        const width = ctx.canvas.width;
+        // ref: öğe çizildiğindeki görüntü genişliği. Kırpma ya da döndürme çizgiyi inceltmez, bulanıklığı zayıflatmaz.
+        const width = item.ref || ctx.canvas.width;
         const stroke = strokeFor(width, item.size);
         const rect = item.type === 'pen' ? null : CaptureGeometry.normalizeRect(item.x1, item.y1, item.x2, item.y2);
         ctx.save();
@@ -98,7 +117,7 @@ var CaptureTools = (() => {
         } else if (item.type === 'arrow') {
             drawArrow(ctx, item, stroke);
         } else if (item.type === 'blur') {
-            pixelate(ctx, rect);
+            pixelate(ctx, rect, width);
         } else if (item.type === 'highlight') {
             // Çarpım kipi: koyu metnin üstündeki vurgu metni okunur bırakır
             ctx.globalCompositeOperation = 'multiply';
@@ -149,7 +168,7 @@ var CaptureTools = (() => {
         ctx.restore();
     }
 
-    return { SIZE_FACTOR, luminance, isLightColor, strokeFor, fontFor, radiusFor, brushFor, measureText, paintItem, paintSelection };
+    return { SIZE_FACTOR, trimHistory, luminance, isLightColor, strokeFor, fontFor, radiusFor, brushFor, measureText, paintItem, paintSelection };
 })();
 
 if (typeof module !== 'undefined') module.exports = CaptureTools;

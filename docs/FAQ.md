@@ -10,8 +10,9 @@ at `chrome://extensions`.
 
 Chrome assigns an extension's suggested shortcuts only when it is installed, and only if no other extension uses
 them. Open **Settings → Shortcuts** in CaptureHub to see what is assigned, and **Open shortcut settings** to change
-them at `chrome://extensions/shortcuts`. If you loaded an earlier version unpacked, remove it and load it again to
-get the defaults (Alt+Shift+V, Alt+Shift+F, Alt+Shift+R, Alt+Shift+E).
+them at `chrome://extensions/shortcuts`. Version 1.3.0 changed the region
+shortcut from Alt+Shift+R to Alt+Shift+S, because current Chromium versions do not assign the old one. If you loaded an earlier version unpacked, remove it and load it again to
+get the defaults (Alt+Shift+V, Alt+Shift+F, Alt+Shift+S, Alt+Shift+E).
 
 ## Why is a full page capture cut off at the bottom?
 
@@ -22,8 +23,8 @@ region capture.
 
 ## A sticky header appears in the middle of my full page capture.
 
-CaptureHub hides fixed and sticky elements while it scrolls, and shows the top ones only in the first slice and the
-bottom ones only in the last. Pages that build their header with scripts that react to scrolling can still slip
+CaptureHub hides fixed elements while it scrolls: the top ones appear only at the start of the page and the bottom ones
+only at the end. Sticky elements are put back in their own place in the page. Pages that build their header with scripts that react to scrolling can still slip
 through. Region capture of the part you need is the workaround.
 
 ## Where are my captures stored? Are they uploaded?

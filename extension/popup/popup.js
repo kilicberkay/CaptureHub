@@ -76,7 +76,7 @@ async function renderRecent() {
         const detail = document.createElement('span');
         detail.className = 'meta';
         const site = CaptureGeometry.siteName(row.url);
-        detail.textContent = [CaptureI18n.t(MODE_KEYS[row.mode] || row.mode), site, CaptureGeometry.dimensions(row.width, row.height)].filter(Boolean).join(' · ');
+        detail.textContent = [CaptureI18n.t(MODE_KEYS[row.mode] || row.mode), CaptureGeometry.dimensions(row.width, row.height), site].filter(Boolean).join(' · ');
         if (row.title) button.title = row.title;
         const text = document.createElement('span');
         text.className = 'recent-text';

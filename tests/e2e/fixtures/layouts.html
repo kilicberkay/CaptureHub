@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Layouts fixture</title>
+    <style>
+        html, body { margin: 0; }
+        .band { height: 500px; }
+        .bar { left: 0; right: 0; top: 0; height: 60px; background: #111111; }
+    </style>
+</head>
+<body>
+    <!-- Tam sayfa yakalamasını bozan sayfa düzenleri; ?case= ile seçilir. Altı renk bandı toplam 3000 px. -->
+    <script>
+        const COLORS = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#00ffff', '#ff00ff'];
+        const bands = COLORS.map((color) => `<div class="band" style="background:${color}"></div>`).join('');
+        const CASES = {
+            // Tüm uygulama sabit bir kabukta; üst çubuk ve alt çubuk kapsayıcının dışında
+            fixedShell: () => `<div style="position:fixed;inset:0;display:flex;flex-direction:column"><div style="height:60px;background:#111111"></div>
+                <div style="flex:1;overflow:auto">${bands}</div><div style="height:40px;background:#222222"></div></div>`,
+            smooth: () => `<style>html, body { height: 100%; overflow: hidden; }</style><div style="height:100%;overflow:auto;scroll-behavior:smooth">${bands}</div>`,
+            // Pencere 20 px kayar, asıl içerik iç alandadır
+            slight: () => `<div style="height:100vh;overflow:auto">${bands}</div><div style="height:20px"></div>`,
+            // Sayfa sonuna gelince 1000 px içerik eklenir
+            grow: () => `${bands}<div id="end" style="height:1px"></div>`,
+            // 1300. pikselde yapışkan bölüm başlığı
+            sticky: () => `<div style="height:1300px;background:#ff0000"></div><div style="height:1700px;background:#00ff00"><div class="bar" style="position:sticky"></div></div>`,
+            shadow: () => `${bands}<div id="host"></div>`,
+            transition: () => `${bands}<div class="bar" style="position:fixed;transition:all .6s"></div>`,
+            wide: () => `<div style="width:2000px">${bands}</div>`,
+            // Sağdan sola ve yatay taşan sayfa: sol 800 px mor
+            wideRtl: () => {
+                document.documentElement.dir = 'rtl';
+                return '<div style="width:2000px;height:900px;background:linear-gradient(to right,#800080 800px,#008080 800px)"></div>';
+            },
+            // Görünümden uzun öğe (900-2400) ve sabit başlık
+            covered: () => `<div style="height:900px"></div><div style="height:1500px;background:#00aa00"></div><div style="height:900px"></div>
+                <div class="bar" style="position:fixed;z-index:9"></div>`
+        };
+        const name = new URLSearchParams(location.search).get('case');
+        document.body.insertAdjacentHTML('beforeend', CASES[name]());
+        if (name === 'shadow') {
+            document.getElementById('host').attachShadow({ mode: 'open' }).innerHTML =
+                '<div style="position:fixed;top:0;left:0;right:0;height:60px;background:#111111"></div>';
+        }
+        if (name === 'grow') {
+            const end = document.getElementById('end');
+            const observer = new IntersectionObserver(([entry]) => {
+                if (!entry.isIntersecting) return;
+                observer.disconnect();
+                setTimeout(() => end.insertAdjacentHTML('beforebegin', '<div style="height:1000px;background:#abcdef"></div>'), 200);
+            });
+            observer.observe(end);
+        }
+    </script>
+</body>
+</html>

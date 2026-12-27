@@ -32,6 +32,9 @@
   "errTabChanged": {
     "message": "L'onglet actif a changé, capture annulée."
   },
+  "errStorage": {
+    "message": "Espace disque insuffisant. Libérez de l'espace ou supprimez des captures de l'historique."
+  },
   "captureFailed": {
     "message": "La capture a échoué."
   }

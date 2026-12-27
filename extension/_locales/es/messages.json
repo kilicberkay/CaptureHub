@@ -32,6 +32,9 @@
   "errTabChanged": {
     "message": "La pestaña activa cambió; captura cancelada."
   },
+  "errStorage": {
+    "message": "No hay espacio suficiente en el disco. Libere espacio o elimine capturas del historial."
+  },
   "captureFailed": {
     "message": "No se pudo iniciar la captura."
   }

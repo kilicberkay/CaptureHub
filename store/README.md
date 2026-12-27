@@ -9,7 +9,7 @@ This folder holds what goes into the Chrome Web Store listing. It is not part of
 | Small promo tile, 440×280, one per language | `assets/promo/<locale>/promo-small-440x280.png` |
 | Marquee promo tile, 1400×560, one per language | `assets/promo/<locale>/promo-marquee-1400x560.png` |
 | GitHub social preview, 1280×640 (English, set in the repository settings) | `assets/social-preview-1280x640.png` |
-| Screenshots, 1280×800, five per language | `assets/screenshots/<locale>/` |
+| Screenshots, 1280×800, five per language, each with a localized headline (`tools/lib/store-text.mjs`) | `assets/screenshots/<locale>/` |
 
 `<locale>` is one of the folders in `extension/_locales/`. The images are made from the real extension with
 `npm run images` (`tools/make-store-assets.mjs`); it needs Chromium, and the machine needs fonts for every script

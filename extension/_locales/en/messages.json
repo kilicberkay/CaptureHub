@@ -32,6 +32,9 @@
   "errTabChanged": {
     "message": "The active tab changed; capture cancelled."
   },
+  "errStorage": {
+    "message": "Not enough disk space. Free some space, or delete captures in the history."
+  },
   "captureFailed": {
     "message": "Capture failed."
   }

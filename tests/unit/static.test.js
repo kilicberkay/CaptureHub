@@ -72,8 +72,15 @@ test('manifest: dört yakalama komutu Alt+Shift ile; FillHub kısayolları (Ctrl
     const manifest = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8'));
     const keys = Object.fromEntries(Object.entries(manifest.commands).map(([name, c]) => [name, c.suggested_key.default]));
     assert.deepEqual(keys, {
-        capture_visible: 'Alt+Shift+V', capture_full: 'Alt+Shift+F', capture_region: 'Alt+Shift+R', capture_element: 'Alt+Shift+E'
+        capture_visible: 'Alt+Shift+V', capture_full: 'Alt+Shift+F', capture_region: 'Alt+Shift+S', capture_element: 'Alt+Shift+E'
     });
     assert.deepEqual([...manifest.permissions].sort(), ['activeTab', 'contextMenus', 'downloads', 'scripting', 'storage']);
     assert.equal(manifest.host_permissions, undefined, 'host izni yok');
+});
+
+test('arka plan: Chrome sayfaları ve mağaza kısıtlı sayılır, benzer adresler sayılmaz', () => {
+    const code = fs.readFileSync(path.join(EXT, 'scripts/background.js'), 'utf8');
+    const restricted = new RegExp(code.match(/RESTRICTED_URL = \/(.+)\/;/)[1]);
+    for (const url of ['chrome://settings', 'https://chromewebstore.google.com/', 'https://chrome.google.com/webstore/detail/x']) assert.ok(restricted.test(url), url);
+    for (const url of ['https://chromewebstore.google.com.example/', 'https://chrome.google.com/webstores', 'https://example.com/?u=chrome://settings']) assert.ok(!restricted.test(url), url);
 });

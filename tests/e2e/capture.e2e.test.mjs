@@ -28,7 +28,7 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
         page = await env.openPage('tall.html');
         await page.waitFor('document.readyState === "complete"', 10000);
         // Komut kısayolu activeTab iznini verir; bölge katmanı hemen Esc ile kapatılır
-        await pressAltShift(env, page, 'R');
+        await pressAltShift(env, page, 'S');
         await pressEscape(env, page);
     });
 
@@ -69,7 +69,7 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
     it('bölge: sürükleme seçimin boyutunda kayıt oluşturur', async () => {
         await env.focus(page);
         const before = await count();
-        await pressAltShift(env, page, 'R');
+        await pressAltShift(env, page, 'S');
         await drag(env, page, { x: 100, y: 100 }, { x: 400, y: 300 });
         await wait(800);
         const meta = await latest();
@@ -82,7 +82,7 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
     it('bölge: Esc seçimi iptal eder, kayıt oluşmaz', async () => {
         await env.focus(page);
         const before = await count();
-        await pressAltShift(env, page, 'R');
+        await pressAltShift(env, page, 'S');
         await pressEscape(env, page);
         await wait(500);
         assert.equal(await count(), before);
@@ -91,7 +91,7 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
     it('bölge: 4 pikselden küçük seçim kayıt oluşturmaz', async () => {
         await env.focus(page);
         const before = await count();
-        await pressAltShift(env, page, 'R');
+        await pressAltShift(env, page, 'S');
         await drag(env, page, { x: 50, y: 50 }, { x: 52, y: 52 });
         await wait(500);
         assert.equal(await count(), before);
@@ -135,7 +135,7 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
         await env.focus(page);
         await page.eval('window.scrollTo(0, 1100)');
         await wait(200);
-        await pressAltShift(env, page, 'R');
+        await pressAltShift(env, page, 'S');
         await pressAltShift(env, page, 'E');
         assert.equal(await page.eval('document.querySelectorAll("[data-capturehub]").length'), 1, 'tek katman');
         await env.cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 150, y: 150 }, page.sid);
@@ -191,7 +191,7 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
         await page.eval('window.scrollTo(0, 0)');
         await wait(200);
         const vh = await page.eval('window.innerHeight');
-        await pressAltShift(env, page, 'R');
+        await pressAltShift(env, page, 'S');
         const mouse = (type, point, buttons) => env.cdp.send('Input.dispatchMouseEvent', { type, ...point, button: 'left', buttons, clickCount: 1 }, page.sid);
         await mouse('mousePressed', { x: 100, y: 100 }, 1);
         await mouse('mouseMoved', { x: 300, y: vh - 4 }, 1);
@@ -210,7 +210,7 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
     it('tam sayfa: tembel yüklenen görsel boş kalmaz', async () => {
         const lazy = await env.openPage('lazy.html');
         await env.focus(lazy);
-        await pressAltShift(env, lazy, 'R');
+        await pressAltShift(env, lazy, 'S');
         await pressEscape(env, lazy);
         await env.swEval('runCapture("full")');
         const meta = await latest();
@@ -223,7 +223,7 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
     it('tam sayfa: 20000 px sayfa kesilmez; WebP sınırı açık iletiyle bildirilir', async () => {
         const long = await env.openPage('long.html');
         await env.focus(long);
-        await pressAltShift(env, long, 'R');
+        await pressAltShift(env, long, 'S');
         await pressEscape(env, long);
         await env.swEval('runCapture("full")');
         const meta = await latest();
@@ -600,7 +600,7 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
         const options = await env.openExtensionPage('options/options.html#shortcuts');
         await options.waitFor('document.querySelectorAll("#shortcutList dt").length === 4', 5000);
         const keys = await options.eval('Array.from(document.querySelectorAll("#shortcutList kbd")).map((k) => k.textContent)');
-        assert.deepEqual(keys, ['Alt+Shift+V', 'Alt+Shift+F', 'Alt+Shift+R', 'Alt+Shift+E']);
+        assert.deepEqual(keys, ['Alt+Shift+V', 'Alt+Shift+F', 'Alt+Shift+S', 'Alt+Shift+E']);
         const names = await options.eval('Array.from(document.querySelectorAll("#shortcutList dt")).map((d) => d.textContent)');
         assert.deepEqual(names, ['Visible area', 'Full page', 'Select region', 'Select element']);
         await options.close();

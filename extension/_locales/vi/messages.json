@@ -32,6 +32,9 @@
   "errTabChanged": {
     "message": "Tab đang hoạt động đã thay đổi, đã hủy chụp."
   },
+  "errStorage": {
+    "message": "Không đủ dung lượng đĩa. Hãy giải phóng dung lượng hoặc xóa ảnh chụp trong lịch sử."
+  },
   "captureFailed": {
     "message": "Không thể bắt đầu chụp."
   }

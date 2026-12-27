@@ -24,15 +24,6 @@ var CaptureGeometry = (() => {
         };
     }
 
-    // Tam sayfa için kaydırma konumları. Son konum sayfanın sonuna hizalanır; böylece alt kısım da yakalanır.
-    function planSlices(total, viewport) {
-        const last = Math.max(0, total - viewport);
-        const offsets = [];
-        for (let y = 0; y < last; y += viewport) offsets.push(y);
-        offsets.push(last);
-        return offsets;
-    }
-
     // Sayfanın [top, top + height) aralığını kaplayan kaydırma ofsetleri (görünümden uzun öğe ve bölge için).
     // Son ofset sayfa sonunu aşmaz; aralık sayfadan taşarsa kırpılır.
     function planRange(top, height, viewport, pageHeight) {
@@ -48,13 +39,59 @@ var CaptureGeometry = (() => {
         return Math.min(32000, Math.floor(200000000 / Math.max(1, width)));
     }
 
-    // Sabit (fixed/sticky) öğe, ekranın üst üçte birindeyse yalnız ilk dilimde, alt üçte birindeyse yalnız son dilimde
-    // görünür. Ortadaki sabit öğeler (yüzen düğmeler) her dilimde gizlenir; aksi halde her dilimde tekrar ederler.
-    function fixedShown(index, count, centerY, viewportHeight) {
-        if (count <= 1) return true;
-        if (centerY < viewportHeight * 0.3) return index === 0;
-        if (centerY > viewportHeight * 0.7) return index === count - 1;
+    // Sabit (fixed) öğe, ekranın üstündeyse yalnız sayfa başında (first), altındaysa yalnız sayfa sonunda (last) görünür.
+    // Ekran boyu dar yan menü sayfa başında görünür. Ortadakiler (yüzen düğmeler) hep gizlenir; yoksa tekrar ederler.
+    function fixedShown(first, last, rect, viewportWidth, viewportHeight) {
+        if (first && last) return true;
+        if (rect.height >= viewportHeight * 0.6 && rect.width <= viewportWidth * 0.5) return first;
+        const centerY = rect.top + rect.height / 2;
+        if (centerY < viewportHeight * 0.3) return first;
+        if (centerY > viewportHeight * 0.7) return last;
         return false;
+    }
+
+    // Belgedeki tüm öğeler, açık shadow root'ların içi dahil
+    function deepElements(root) {
+        const found = [];
+        for (const el of root.querySelectorAll('*')) {
+            found.push(el);
+            if (el.shadowRoot) found.push(...deepElements(el.shadowRoot));
+        }
+        return found;
+    }
+
+    // Noktadaki en içteki öğe; açık shadow root'ların içine iner
+    function elementAt(x, y) {
+        let el = document.elementFromPoint(x, y);
+        while (el && el.shadowRoot) {
+            const inner = el.shadowRoot.elementFromPoint(x, y);
+            if (!inner || inner === el) break;
+            el = inner;
+        }
+        return el;
+    }
+
+    // Öğeyi içeren en yakın dikey kaydırılabilir alan (from'un kendisi dahil); sayfanın kendisi kayıyorsa null.
+    // Sabit (fixed) öğe dışındaki alanla birlikte kaymaz.
+    function scrollerOf(from) {
+        const root = document.documentElement;
+        for (let el = from; el && el !== root; el = el.assignedSlot || el.parentElement || el.getRootNode().host) {
+            const { overflowY, position } = getComputedStyle(el);
+            // html'de overflow yoksa body'nin taşması pencereye aittir
+            const isViewport = el === document.scrollingElement || (el === document.body && getComputedStyle(root).overflowY === 'visible');
+            if (!isViewport && /(auto|scroll)/.test(overflowY) && el.scrollHeight - el.clientHeight > 1) return el;
+            if (position === 'fixed') return null;
+        }
+        return null;
+    }
+
+    // Satır içi stilleri !important ile geçersiz kılar; eski değerleri (öncelikleriyle) geri yükleyen işlevi döndürür
+    function overrideStyle(el, styles) {
+        const old = Object.keys(styles).map((name) => [name, el.style.getPropertyValue(name), el.style.getPropertyPriority(name)]);
+        for (const [name, value] of Object.entries(styles)) el.style.setProperty(name, value, 'important');
+        return () => {
+            for (const [name, value, priority] of old) el.style.setProperty(name, value, priority);
+        };
     }
 
     // Düzenleyici öğeleri: kutu, bulanık, vurgu ve ok iki noktayla (x1,y1 ve x2,y2); metin ve numara bir noktayla
@@ -142,10 +179,10 @@ var CaptureGeometry = (() => {
         return rotated;
     }
 
-    // Görüntü k katına ölçeklenince öğenin konumu ve saklanan boyutları (numara yarıçapı, metin ölçüleri) da ölçeklenir
+    // Görüntü k katına ölçeklenince öğenin konumu ve saklanan boyutları (numara yarıçapı, metin ölçüleri, çizim genişliği) da ölçeklenir
     function scaleItem(item, k) {
         const scaled = { ...item };
-        for (const key of ['x1', 'y1', 'x2', 'y2', 'r', 'px', 'w', 'h']) {
+        for (const key of ['x1', 'y1', 'x2', 'y2', 'r', 'px', 'w', 'h', 'ref']) {
             if (item[key] !== undefined) scaled[key] = item[key] * k;
         }
         if (item.points) scaled.points = item.points.map((p) => ({ x: p.x * k, y: p.y * k }));
@@ -183,14 +220,19 @@ var CaptureGeometry = (() => {
         }
     }
 
+    // Arama için küçük harf: Türkçe İ/I/ı ile i aynı sayılır ("istanbul", "İstanbul"u bulur)
+    function foldText(text) {
+        return text.toLowerCase().replace(/\u0307/g, '').replace(/ı/g, 'i');
+    }
+
     // "1280×713" biçimli boyut; soldan sağa yalıtılır, Arapça ve Urduca arayüzde sayılar yer değiştirmez
     function dimensions(width, height) {
         return `\u2066${width}×${height}\u2069`;
     }
 
     return {
-        normalizeRect, clampRect, scaleRect, planSlices, planRange, maxCanvasHeight, fixedShown,
-        itemBounds, hitItem, handlesOf, translateItem, moveHandle, rotateItem, scaleItem, nextNumber, fileName, siteName, dimensions
+        normalizeRect, clampRect, scaleRect, planRange, maxCanvasHeight, fixedShown, deepElements, elementAt, scrollerOf, overrideStyle,
+        itemBounds, hitItem, handlesOf, translateItem, moveHandle, rotateItem, scaleItem, nextNumber, fileName, siteName, foldText, dimensions
     };
 })();
 

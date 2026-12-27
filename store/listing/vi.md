@@ -7,36 +7,35 @@ Chụp vùng hiển thị, toàn bộ trang, một vùng hoặc một phần t�
 
 ## Description
 
-CaptureHub chụp ảnh màn hình trang web ở bốn chế độ chụp và có trình chỉnh sửa chú thích để đánh dấu ảnh chụp trước khi bạn sao chép hoặc lưu.
+CaptureHub chụp ảnh màn hình bất kỳ trang web nào và mở trong trình chỉnh sửa để bạn chú thích, sao chép hoặc lưu.
 
-Điểm nổi bật
+CHỤP
 
-- Bốn chế độ chụp: vùng hiển thị, toàn trang, vùng chọn và phần tử. Vùng chọn và phần tử cao hơn màn hình được chụp đầy đủ. Chế độ chụp toàn trang cuộn trang và ghép các phần thành một ảnh duy nhất. Thanh đầu trang và chân trang cố định chỉ xuất hiện một lần, ở đầu và cuối ảnh.
-- Trình chỉnh sửa chú thích với các công cụ khung, hình elip, mũi tên, bút, chữ, làm mờ pixel, bút tô sáng, dấu đánh số và cắt ảnh. Bảy màu có sẵn, màu tùy chọn và công cụ lấy màu; năm kích thước (từ XS đến XL) cho nét vẽ, chữ và cọ. Có thể chọn và di chuyển các chú thích, đồng thời hoàn tác và làm lại mọi thay đổi.
-- Cọ chấm sửa vết và công cụ tô theo nội dung xóa chữ, biểu tượng và các chi tiết không mong muốn khác khỏi ảnh chụp. Ảnh cũng có thể được xoay và đổi kích thước.
-- Sao chép vào bảng nhớ tạm hoặc lưu dưới dạng PNG, JPEG hoặc WebP.
-- Phím tắt cho từng chế độ chụp: Alt+Shift+V (vùng hiển thị), Alt+Shift+F (toàn trang), Alt+Shift+R (vùng chọn) và Alt+Shift+E (phần tử). Menu chuột phải trên biểu tượng thanh công cụ cho phép truy cập các chế độ chụp, lịch sử và cài đặt.
-- Độ trễ tùy chọn trước khi chụp vùng hiển thị và toàn trang, để có thể mở menu và chú giải công cụ trước.
-- Lịch sử các ảnh chụp gần đây, được lưu trên thiết bị của bạn, kèm tiêu đề trang và trang web của từng ảnh chụp. Bạn có thể tìm kiếm trong lịch sử, mở lại ảnh chụp trong trình chỉnh sửa hoặc hiển thị tệp đã tải xuống trong thư mục chứa tệp.
-- Sao lưu cài đặt (xuất và nhập), khôi phục cài đặt mặc định, 15 ngôn ngữ giao diện và chủ đề sáng, tối hoặc theo hệ thống.
-- Không cần tài khoản. CaptureHub không thu thập dữ liệu, không dùng công cụ phân tích và không gửi yêu cầu mạng. Ảnh chụp, lịch sử và cài đặt chỉ được lưu trên thiết bị của bạn; không có gì được tải lên.
+- Vùng hiển thị (Alt+Shift+V): phần đang có trên màn hình
+- Toàn trang (Alt+Shift+F): cuộn trang và ghép thành một ảnh. Dùng được cả trong ứng dụng web chỉ cuộn phần nội dung; đầu trang và menu chỉ xuất hiện một lần
+- Vùng chọn (Alt+Shift+S): kéo để chọn, giữ ở mép để tiếp tục ra ngoài màn hình
+- Phần tử (Alt+Shift+E): nhấp vào một thẻ, bảng hoặc hình ảnh
 
-Cách sử dụng
+CHÚ THÍCH
 
-1. Mở trang bạn muốn chụp.
-2. Nhấn Alt+Shift+V cho vùng hiển thị, Alt+Shift+F cho toàn trang, Alt+Shift+R cho vùng chọn hoặc Alt+Shift+E cho phần tử. Cửa sổ bật lên trên thanh công cụ và menu chuột phải trên biểu tượng thanh công cụ đều cung cấp bốn chế độ này, cùng với Lịch sử và Cài đặt.
-3. Chú thích ảnh chụp trong trình chỉnh sửa, sau đó sao chép hoặc lưu dưới dạng PNG, JPEG hoặc WebP.
+- Mũi tên, khung, hình elip, bút, văn bản, bút dạ quang và số thứ tự
+- Làm mờ tên, địa chỉ và số
+- Xóa chi tiết bằng cọ sửa vết và tô theo nội dung
+- Cắt, xoay và đổi kích thước, có hoàn tác và làm lại
 
-Trên macOS, phím tắt là Option+Shift+…; thay đổi tại chrome://extensions/shortcuts.
+LƯU VÀ TÌM LẠI
 
-Quyền riêng tư
+- Sao chép vào bộ nhớ tạm hoặc lưu dạng PNG, JPEG hay WebP
+- Lịch sử tìm được theo tiêu đề và trang web; chỉnh sửa được lưu tự động
+- Tùy chọn chờ 3, 5 hoặc 10 giây để mở menu hoặc chú giải trước
+- 15 ngôn ngữ giao diện, giao diện sáng và tối
 
-CaptureHub không thu thập dữ liệu, không dùng công cụ phân tích và không gửi yêu cầu mạng. Ảnh chụp, lịch sử và cài đặt ở lại trên thiết bị của bạn. Chính sách quyền riêng tư: https://github.com/kilicberkay/CaptureHub/blob/main/PRIVACY.md
+QUYỀN RIÊNG TƯ
 
-Mã nguồn mở
+Không tài khoản, không phân tích, không yêu cầu mạng. Ảnh chụp, lịch sử và cài đặt nằm trên thiết bị của bạn. CaptureHub chỉ truy cập được một thẻ khi bạn bắt đầu chụp ở đó.
 
-CaptureHub miễn phí và là mã nguồn mở theo giấy phép MIT. Mã nguồn, báo cáo sự cố và đóng góp: https://github.com/kilicberkay/CaptureHub
+Chrome không cho phép chụp các trang của chính Chrome và Chrome Web Store. Trên macOS, nhấn Option thay cho Alt. Đổi phím tắt tại chrome://extensions/shortcuts.
 
-Hỗ trợ
-
-CaptureHub miễn phí. Nếu CaptureHub hữu ích cho công việc của bạn, bạn có thể hỗ trợ việc phát triển qua GitHub Sponsors: https://github.com/sponsors/kilicberkay
+Miễn phí và mã nguồn mở (MIT): https://github.com/kilicberkay/CaptureHub
+Chính sách quyền riêng tư: https://github.com/kilicberkay/CaptureHub/blob/main/PRIVACY.md
+Ủng hộ dự án: https://github.com/sponsors/kilicberkay

@@ -32,6 +32,9 @@
   "errTabChanged": {
     "message": "Der aktive Tab hat sich geändert, Aufnahme abgebrochen."
   },
+  "errStorage": {
+    "message": "Nicht genug Speicherplatz. Geben Sie Speicher frei oder löschen Sie Aufnahmen im Verlauf."
+  },
   "captureFailed": {
     "message": "Aufnahme fehlgeschlagen."
   }

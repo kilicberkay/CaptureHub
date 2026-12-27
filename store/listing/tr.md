@@ -13,59 +13,59 @@ Görünür alanı, tam sayfayı, bir bölgeyi veya öğeyi yakalayın; ok, kutu 
 
 ## Açıklama
 
-CaptureHub, web sayfalarının ekran görüntüsünü dört yakalama moduyla alır ve kopyalamadan veya kaydetmeden önce ekran görüntülerini işaretlemeniz için bir işaretleme düzenleyicisi sunar.
+CaptureHub herhangi bir web sayfasının ekran görüntüsünü alır ve işaretlemeniz, kopyalamanız veya kaydetmeniz için düzenleyicide açar.
 
-Öne çıkanlar
+YAKALAYIN
 
-- Dört yakalama modu: görünür alan, tam sayfa, bölge ve öğe. Ekrandan uzun bölgeler ve öğeler eksiksiz yakalanır. Tam sayfa yakalama sayfayı kaydırır ve parçaları tek bir görüntüde birleştirir. Sabit başlık ve alt bilgi alanları görüntüde yalnızca bir kez, en üstte ve en altta yer alır.
-- Kutu, elips, ok, kalem, metin, bulanıklaştırma, fosforlu kalem, numaralı işaret ve kırpma araçlarını içeren işaretleme düzenleyicisi. Yedi hazır renk, özel renk ve damlalık; çizgi, metin ve fırça için beş boyut (XS–XL). İşaretler seçilip taşınabilir; her değişiklik geri alınabilir ve yinelenebilir.
-- Leke iyileştirme fırçası ve içeriğe duyarlı doldurma, ekran görüntüsündeki yazıları, simgeleri ve diğer istenmeyen ayrıntıları kaldırır. Görüntü ayrıca döndürülebilir ve yeniden boyutlandırılabilir.
-- Panoya kopyalama veya PNG, JPEG ya da WebP olarak kaydetme.
-- Her yakalama modu için klavye kısayolu: Alt+Shift+V (görünür alan), Alt+Shift+F (tam sayfa), Alt+Shift+R (bölge) ve Alt+Shift+E (öğe). Araç çubuğu simgesinin sağ tık menüsü yakalama modlarına, geçmişe ve ayarlara erişim sağlar.
-- Görünür alan ve tam sayfa yakalamalarından önce isteğe bağlı gecikme; böylece menüler ve araç ipuçları önceden açılabilir.
-- Son yakalamaların geçmişi, her yakalamanın sayfa başlığı ve sitesiyle birlikte cihazınızda saklanır. Geçmişte arama yapabilir, bir yakalamayı düzenleyicide yeniden açabilir veya indirilen dosyayı klasöründe gösterebilirsiniz.
-- Ayar yedeği (dışa ve içe aktarma), varsayılan ayarlara sıfırlama, 15 arayüz dili ve açık, koyu ya da sistem teması.
-- Hesap gerekmez. CaptureHub veri toplamaz, analitik kullanmaz ve ağ isteği yapmaz. Yakalamalar, geçmiş ve ayarlar yalnızca cihazınızda saklanır; hiçbir şey yüklenmez.
+- Görünür alan (Alt+Shift+V): o anda ekranda olan
+- Tam sayfa (Alt+Shift+F): sayfayı kaydırır ve tek görüntüde birleştirir. Yalnızca içerik alanı kayan web uygulamalarında da çalışır; başlıklar ve menüler bir kez görünür
+- Bölge (Alt+Shift+S): sürükleyerek seçin, ekranın dışına devam etmek için kenarda bekleyin
+- Öğe (Alt+Shift+E): tek bir karta, tabloya veya görsele tıklayın
 
-Nasıl kullanılır
+İŞARETLEYİN
 
-1. Yakalamak istediğiniz sayfayı açın.
-2. Görünür alan için Alt+Shift+V, tam sayfa için Alt+Shift+F, bölge için Alt+Shift+R veya öğe için Alt+Shift+E tuşlarına basın. Araç çubuğu penceresi ve araç çubuğu simgesinin sağ tık menüsü aynı dört modu, ayrıca Geçmiş ve Ayarlar'ı sunar.
-3. Yakalamayı düzenleyicide işaretleyin, ardından kopyalayın veya PNG, JPEG ya da WebP olarak kaydedin.
+- Ok, kutu, elips, kalem, metin, fosforlu kalem ve numaralı adımlar
+- Adları, adresleri ve numaraları bulanıklaştırın
+- Leke iyileştirme fırçası ve içeriğe duyarlı doldurmayla ayrıntıları silin
+- Kırpma, döndürme ve boyutlandırma; geri alma ve yineleme
 
-macOS'te kısayollar Option+Shift+… şeklindedir; chrome://extensions/shortcuts adresinden değiştirebilirsiniz.
+KAYDEDİN VE YENİDEN BULUN
 
-Gizlilik
+- Panoya kopyalayın ya da PNG, JPEG veya WebP olarak kaydedin
+- Sayfa başlığı ve siteyle aranabilen geçmiş; düzenlemeler otomatik kaydedilir
+- Önce bir menü veya ipucu açabilmeniz için 3, 5 veya 10 saniyelik isteğe bağlı gecikme
+- 15 arayüz dili, açık ve koyu tema
 
-CaptureHub hiçbir veri toplamaz, analitik kullanmaz ve ağ isteği yapmaz. Yakalamalar, geçmiş ve ayarlar cihazınızda kalır. Gizlilik politikası: https://github.com/kilicberkay/CaptureHub/blob/main/PRIVACY.md
+GİZLİLİK
 
-Açık kaynak
+Hesap yok, analitik yok, ağ isteği yok. Yakalamalar, geçmiş ve ayarlar cihazınızda kalır. CaptureHub bir sekmeye yalnızca orada yakalama başlattığınızda erişebilir.
 
-CaptureHub, MIT lisansıyla ücretsiz ve açık kaynaktır. Kaynak kodu, sorunlar ve katkılar: https://github.com/kilicberkay/CaptureHub
+Chrome, kendi sayfalarının ve Chrome Web Mağazası'nın yakalanmasına izin vermez. macOS'te Alt yerine Option tuşuna basın. Kısayolları chrome://extensions/shortcuts adresinden değiştirebilirsiniz.
 
-Destek
-
-CaptureHub ücretsizdir. İşinizde yararlı oluyorsa geliştirilmesini GitHub Sponsors üzerinden destekleyebilirsiniz: https://github.com/sponsors/kilicberkay
+Ücretsiz ve açık kaynak (MIT): https://github.com/kilicberkay/CaptureHub
+Gizlilik politikası: https://github.com/kilicberkay/CaptureHub/blob/main/PRIVACY.md
+Projeyi destekleyin: https://github.com/sponsors/kilicberkay
 
 ## İzin gerekçeleri
 
 - **activeTab:** Araç çubuğu simgesine tıkladığınızda, bir kısayol kullandığınızda ya da bir yakalama modu seçtiğinizde
   görüntülediğiniz sekmeyi yakalayabilmek için kullanılır. Diğer sitelere erişim yoktur.
 - **scripting:** Sayfayı ölçmek, tam sayfa yakalamada kaydırmak ve bölge ile öğe seçiciyi göstermek için kullanılır.
-- **storage:** Ayarlarınızı ve yerel yakalama geçmişinizi saklamak için kullanılır.
+- **storage:** Ayarlarınızı ve yerel yakalama geçmişinizi, yakalanan sayfanın adresi ve başlığıyla birlikte saklamak için.
+  Hepsi cihazınızda kalır ve yakalamayla birlikte silinir.
 - **contextMenus:** Yakalama modlarını, Geçmiş'i ve Ayarlar'ı araç çubuğu simgesinin sağ tık menüsüne ekler.
 - **downloads:** Düzenlenen yakalamaları tarayıcının indirme yöneticisiyle kaydeder ve geçmişten istendiğinde indirilen
   dosyayı klasöründe gösterir.
 
 ## Ekran görüntüleri
 
-Açıklamalar (sırayla):
+Her görselde o dile ait bir başlık bulunur (`tools/lib/store-text.mjs`). Sırayla:
 
-1. Kutu, ok, metin, numaralı işaretler, vurgulanmış satır ve bulanıklaştırılmış e-posta adresiyle düzenleyici.
-2. Sayfa karartılmış ve seçim boyutu gösterilirken süren bölge seçimi.
-3. Bir grafik kartını vurgulayan öğe seçimi.
-4. Genel ayarlar: tema, dil, biçim, kalite, dosya adı, gecikme, geçmiş boyutu, yedekleme ve sıfırlama.
-5. Yakalamaları sayfa başlığı, site, aç, klasörde göster ve sil ile listeleyen geçmiş.
+1. `01-editor.png`: kutu, ok, metin, numaralı işaret, vurgu ve bulanıklaştırılmış adresle düzenleyici.
+2. `02-full-page.png`: uzun bir sayfanın gerçek tam sayfa yakalaması.
+3. `03-region.png`: süren bölge seçimi ve araç çubuğu penceresi.
+4. `04-hide-details.png`: adların bulanıklaştırılması ve sipariş numaralarının silinmesi, önce ve sonra.
+5. `05-history.png`: yerel yakalama geçmişi.
 
 ## Varlıklar
 
