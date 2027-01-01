@@ -113,10 +113,12 @@ function measurePage(selected, wide) {
 
 // Kaydırmadan sonra çağrılır. Yapışkan öğeler doğal yerlerine sabitlenir (bir kez görünürler); sabit öğeler dilime göre
 // gizlenir: üst başlık ve yan menü yalnız sayfa başında (first), alt bar yalnız sayfa sonunda (last) görünür.
+// İlk dilimde görünen açık iletişim kutularının dikdörtgenlerini döndürür.
 function applyFixedVisibility(first, last) {
     const state = window.__capturehub;
     for (const undo of state.hidden.splice(0)) undo();
-    if (first && last) return;
+    const dialogs = [];
+    if (first && last) return dialogs;
     // Kaydırılan alanı içeren sabit kabuk gizlenirse sayfanın tamamı boş çıkar
     const shells = new Set();
     for (let node = state.scroller; node; node = node.assignedSlot || node.parentNode || node.host) shells.add(node);
@@ -133,13 +135,19 @@ function applyFixedVisibility(first, last) {
         if (rect.width === 0 || rect.height === 0) continue;
         // Kapsayıcının dışındaki öğeler (üst çubuk, menü) görüntüye zaten bir kez girer
         const outside = rect.right <= clip.x || rect.left >= clip.x + clip.width || rect.bottom <= clip.y || rect.top >= clip.y + clip.height;
-        if (outside || CaptureGeometry.fixedShown(first, last, rect, window.innerWidth, window.innerHeight)) continue;
-        if (CaptureGeometry.isBackdrop(rect, zIndex, Boolean(el.textContent.trim()), window.innerWidth, window.innerHeight)) continue;
-        // Açık iletişim kutusunun karartması gizlenemez; kutu da sayfa başında bir kez görünür
-        if (first && el.matches(':modal')) continue;
+        if (outside) continue;
+        // Açık iletişim kutusunun karartması gizlenemez; kutu da yeri ne olursa olsun yalnız sayfa başında görünür
+        const modal = el.matches(':modal');
+        if (modal && first) {
+            dialogs.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+            continue;
+        }
+        if (!modal && (CaptureGeometry.fixedShown(first, last, rect, window.innerWidth, window.innerHeight)
+            || CaptureGeometry.isBackdrop(rect, zIndex, Boolean(el.textContent.trim()), window.innerWidth, window.innerHeight))) continue;
         // opacity: görünürlüğü kendi belirleyen alt öğeler de gizlenir; geçiş animasyonu kapatılır
         state.hidden.push(CaptureGeometry.overrideStyle(el, { transition: 'none', opacity: '0' }));
     }
+    return dialogs;
 }
 
 // Kaydırma animasyonlu olmasın diye anlık yapılır; gerçek konum ve güncel yükseklik okunup döndürülür. x null ise yatay konum korunur.
@@ -217,9 +225,9 @@ async function captureFullPage(tab, range = null, selected = false) {
             const [{ result: scrolled }] = await chrome.scripting.executeScript({ target, func: scrollPageTo, args: [y, x] });
             await sleep(RENDER_WAIT_MS);
             // Sabit öğeler kaydırmadan sonra aranır: kaydırınca sabitlenen başlıklar da bulunur
-            await chrome.scripting.executeScript({ target, func: applyFixedVisibility, args: [!x && y <= 0, !x && y >= end] });
+            const [{ result: dialogs }] = await chrome.scripting.executeScript({ target, func: applyFixedVisibility, args: [!x && y <= 0, !x && y >= end] });
             await sleep(HIDE_WAIT_MS);
-            slices.push({ x: scrolled.x, y: scrolled.y, blob: await captureVisible(tab.id) });
+            slices.push({ x: scrolled.x, y: scrolled.y, dialogs, blob: await captureVisible(tab.id) });
             setBadge(`${slices.length}/${steps.length}`);
         }
     } finally {
@@ -263,6 +271,15 @@ async function stitch(slices, page, top, height) {
             ctx.drawImage(bitmap, crop.x, belowY, crop.width, below, left, above + contentHeight, crop.width, below);
         }
         bitmap.close();
+    }
+    // Kısa sayfada sonraki dilim ilkinin üstüne biner ve orada gizli olan iletişim kutusunu siler: kutu yeniden çizilir
+    for (const dialog of slices[0].dialogs) {
+        const box = CaptureGeometry.scaleRect(dialog, scale);
+        const x = Math.max(box.x, crop.x);
+        const y = Math.max(box.y, crop.y);
+        const w = Math.min(box.x + box.width, crop.x + drawnWidth) - x;
+        const h = Math.min(box.y + box.height, crop.y + drawnHeight) - y;
+        if (w > 0 && h > 0) ctx.drawImage(first, x, y, w, h, left + x - crop.x, above + y - crop.y, w, h);
     }
     if (above > 0) ctx.drawImage(first, crop.x, 0, crop.width, above, left, 0, crop.width, above);
     // Yan sütunlar bir ekran yüksekliğindedir; altları son piksel satırıyla (zemin rengi) uzatılır

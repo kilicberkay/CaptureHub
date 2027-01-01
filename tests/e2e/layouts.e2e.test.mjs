@@ -93,10 +93,15 @@ describe('CaptureHub sayfa düzenleri', { skip: SKIP, timeout: 300000 }, () => {
     });
 
     it('açık iletişim kutusu sayfa başında bir kez görünür', async () => {
-        const { runs } = await full('layouts.html?case=modal');
-        const shown = runs.filter((run) => run[2] === '123456');
-        assert.equal(shown.length, 1);
-        assert.equal(shown[0][1] - shown[0][0], 300);
+        // Ortada, kısa sayfada (dilimler üst üste biner), altta ve tam ekran (null: görünüm yüksekliği)
+        for (const [name, height] of [['modal', 300], ['modalShort', 300], ['modalBottom', 100], ['modalFull', null]]) {
+            const { runs } = await full(`layouts.html?case=${name}`);
+            const shown = runs.filter((run) => run[2] === '123456');
+            assert.equal(shown.length, 1, name);
+            const drawn = shown[0][1] - shown[0][0];
+            if (height) assert.equal(drawn, height, name);
+            else assert.ok(shown[0][0] === 0 && drawn < 1000, `${name}: ${drawn}`);
+        }
     });
 
     it('kesirli yakınlaştırma: dilimler arasında ve sonda boş satır kalmaz', async () => {
