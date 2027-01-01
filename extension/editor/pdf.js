@@ -16,19 +16,33 @@ var CapturePdf = (() => {
         return Math.floor(Math.max(width, A4_PIXELS) * (A4_HEIGHT / A4_WIDTH));
     }
 
-    // Görüntüyü sayfalara böler: [{ y, height }]. canBreak(y): y satırından önce bölmek yazıyı kesmiyorsa true.
-    // Uygun satır yoksa sayfa tam boyunda kesilir.
-    function planPages(width, height, canBreak) {
+    // y satırından önce bölmenin maliyeti: satır bir öncekinden farklıysa bölünmez (Infinity); aynıysa satırdaki renk
+    // değişimi sayısı. Boş satır 0'dır; harflerin dikey çizgilerini kesen satır daha pahalıdır.
+    function rowCost(pixels, width, y) {
+        const row = y * width;
+        let changes = 0;
+        for (let x = 0; x < width; x++) {
+            if (pixels[row + x] !== pixels[row - width + x]) return Infinity;
+            if (x > 0 && pixels[row + x] !== pixels[row + x - 1]) changes++;
+        }
+        return changes;
+    }
+
+    // Görüntüyü sayfalara böler: [{ y, height }]. costAt(y): y satırından önce bölmenin maliyeti (rowCost). En ucuz satır,
+    // eşitlikte sayfa sonuna en yakın olan seçilir; uygun satır yoksa sayfa tam boyunda kesilir.
+    function planPages(width, height, costAt) {
         const rows = pageRows(width);
         const pages = [];
         let y = 0;
         while (height - y > rows) {
             let end = y + rows;
             const lowest = y + Math.ceil(rows * (1 - BREAK_RANGE));
-            for (let row = end; row >= lowest; row--) {
-                if (canBreak(row)) {
+            let best = Infinity;
+            for (let row = y + rows; row >= lowest && best > 0; row--) {
+                const cost = costAt(row);
+                if (cost < best) {
+                    best = cost;
                     end = row;
-                    break;
                 }
             }
             pages.push({ y, height: end - y });
@@ -97,7 +111,7 @@ var CapturePdf = (() => {
         return file;
     }
 
-    return { planPages, build };
+    return { rowCost, planPages, build };
 })();
 
 if (typeof module !== 'undefined') module.exports = CapturePdf;

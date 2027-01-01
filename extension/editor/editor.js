@@ -759,8 +759,8 @@ function toBlob(format) {
     });
 }
 
-// Bölme yeri arayan işlev: y satırı bir öncekiyle aynıysa orada yazı ya da çizim kesilmez. Satırlar öbek öbek okunur.
-function blankRowFinder(source) {
+// Satırın bölme maliyetini veren işlev (CapturePdf.rowCost); pikseller öbek öbek okunur
+function rowCostReader(source) {
     const ROWS = 256;
     const { width } = source;
     const sctx = source.getContext('2d');
@@ -771,11 +771,7 @@ function blankRowFinder(source) {
             from = Math.max(0, y - ROWS + 1);
             pixels = new Uint32Array(sctx.getImageData(0, from, width, ROWS).data.buffer);
         }
-        const row = (y - from) * width;
-        for (let x = 0; x < width; x++) {
-            if (pixels[row + x] !== pixels[row - width + x]) return false;
-        }
-        return true;
+        return CapturePdf.rowCost(pixels, width, y - from);
     };
 }
 
@@ -785,7 +781,7 @@ async function toPdf() {
     const page = document.createElement('canvas');
     page.width = source.width;
     const pages = [];
-    for (const { y, height } of CapturePdf.planPages(source.width, source.height, blankRowFinder(source))) {
+    for (const { y, height } of CapturePdf.planPages(source.width, source.height, rowCostReader(source))) {
         page.height = height;
         const pctx = page.getContext('2d');
         // JPEG saydamlık taşımaz; saydam yer siyah değil beyaz olur

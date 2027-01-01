@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const P = require('../../extension/editor/pdf.js');
 
-const never = () => false;
+const never = () => Infinity;
 
 test('planPages: bir A4 sayfaya sığan görüntü bölünmez', () => {
     assert.deepEqual(P.planPages(1280, 800, never), [{ y: 0, height: 800 }]);
@@ -23,8 +23,24 @@ test('planPages: uzun görüntü boşluk ve örtüşme olmadan tamamıyla bölü
 });
 
 test('planPages: sayfa sonuna yakın boş satır varsa oradan bölünür; uzaktaki boş satır kullanılmaz', () => {
-    assert.equal(P.planPages(1000, 2000, (y) => y === 1350)[0].height, 1350);
-    assert.equal(P.planPages(1000, 2000, (y) => y === 500)[0].height, 1414);
+    assert.equal(P.planPages(1000, 2000, (y) => (y === 1350 ? 0 : Infinity))[0].height, 1350);
+    assert.equal(P.planPages(1000, 2000, (y) => (y === 500 ? 0 : Infinity))[0].height, 1414);
+});
+
+test('planPages: en sade satır seçilir, eşitlikte sayfa sonuna yakın olan', () => {
+    // 1390-1414 arası dikey bir harf çizgisi (satırlar aynı ama boş değil), 1380-1389 boş satırlar
+    const cost = (y) => (y >= 1390 ? 2 : y >= 1380 ? 0 : Infinity);
+    assert.equal(P.planPages(1000, 2000, cost)[0].height, 1389);
+});
+
+test('rowCost: boş satır 0, dikey çizgi kesen satır pahalı, bir öncekinden farklı satır bölünemez', () => {
+    const [white, black] = [0xffffffff, 0xff000000];
+    const blank = [white, white, white, white];
+    const stroke = [white, black, white, white];
+    const pixels = Uint32Array.from([...blank, ...blank, ...stroke, ...stroke]);
+    assert.equal(P.rowCost(pixels, 4, 1), 0);
+    assert.equal(P.rowCost(pixels, 4, 2), Infinity);
+    assert.equal(P.rowCost(pixels, 4, 3), 2);
 });
 
 test('build: geçerli PDF; nesne konumları xref tablosuyla aynı', () => {
