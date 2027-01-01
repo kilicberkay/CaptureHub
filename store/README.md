@@ -6,6 +6,7 @@ This folder holds what goes into the Chrome Web Store listing. It is not part of
 |---|---|
 | Listing text, 15 languages (English is the default); file names match `extension/_locales/` | `listing/<locale>.md` |
 | Store icon, 128×128 (96 px artwork with a 16 px transparent border) | `assets/store-icon-128.png` |
+| Edge store logo, 300×300 | `assets/store-logo-300.png` |
 | Small promo tile, 440×280, one per language | `assets/promo/<locale>/promo-small-440x280.png` |
 | Marquee promo tile, 1400×560, one per language | `assets/promo/<locale>/promo-marquee-1400x560.png` |
 | GitHub social preview, 1280×640 (English, set in the repository settings) | `assets/social-preview-1280x640.png` |
@@ -30,6 +31,11 @@ the languages use (CJK, Arabic, Devanagari, Bengali). The privacy policy is `PRI
    `https://github.com/kilicberkay/CaptureHub/blob/main/PRIVACY.md`.
 6. Submit for review. The package uses only `activeTab`, `contextMenus`, `downloads`, `scripting`, and `storage`, and
    does not ask for access to all sites.
+
+## Microsoft Edge Add-ons
+
+The same package goes to Edge. `npm run edge` writes everything for the submission to `dist/edge/`; the steps are in
+[`edge.md`](edge.md).
 
 ## Before every submission
 

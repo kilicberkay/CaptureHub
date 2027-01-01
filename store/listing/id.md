@@ -15,17 +15,22 @@ TANGKAP
 - Seluruh halaman (Alt+Shift+F): menggulir halaman dan menyatukannya menjadi satu gambar. Berfungsi juga di aplikasi web yang hanya menggulir area kontennya; header dan menu muncul sekali
 - Area tertentu (Alt+Shift+S): seret untuk memilih, lalu tahan di tepi untuk melanjutkan melewati layar
 - Elemen (Alt+Shift+E): klik satu kartu, tabel, atau gambar
+- Tangkap lagi area terakhir, atau buka gambar dari file atau papan klip
 
 TANDAI
 
 - Panah, kotak, elips, pena, teks, stabilo, dan langkah bernomor
+- Garis, balon teks, dan kaca pembesar untuk detail kecil
 - Samarkan nama, alamat, dan nomor dengan pikselasi
+- Data pribadi: menemukan alamat email, nomor telepon, dan nomor kartu di halaman lalu menyamarkannya setelah Anda setuju
 - Hapus detail dengan kuas pemulihan dan isian sesuai konten
 - Pangkas, putar, dan ubah ukuran, dengan urungkan dan ulangi
 
 SIMPAN DAN TEMUKAN LAGI
 
 - Salin ke papan klip atau simpan sebagai PNG, JPEG, WebP, atau PDF
+- Gabungkan beberapa tangkapan menjadi satu gambar atau PDF, dan beri bintang yang ingin disimpan
+- Bingkai dengan latar berwarna, atau alamat halaman dan tanggal di bawah gambar
 - Riwayat yang dapat dicari menurut judul dan situs; hasil edit disimpan otomatis
 - Jeda opsional 3, 5, atau 10 detik untuk membuka menu atau tooltip lebih dulu
 - 15 bahasa antarmuka, tema terang dan gelap

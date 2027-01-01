@@ -21,17 +21,22 @@ CAPTURE
 - Full page (Alt+Shift+F): scrolls the page and joins it into one image. Works in web apps where only the content area scrolls; headers and menus appear once
 - Region (Alt+Shift+S): drag to select, and hold at the edge to continue past the screen
 - Element (Alt+Shift+E): click a single card, table or image
+- Capture the last region again, or open an image from a file or the clipboard
 
 MARK UP
 
 - Arrows, boxes, ellipses, pen, text, highlighter and numbered steps
+- Lines, callouts and a magnifier for small details
 - Pixelate names, addresses and numbers
+- Private details: finds e-mail addresses, phone and card numbers on the page and pixelates them after you confirm
 - Erase details with the spot healing brush and content-aware fill
 - Crop, rotate and resize, with undo and redo
 
 SAVE AND FIND AGAIN
 
 - Copy to the clipboard, or save as PNG, JPEG, WebP or PDF
+- Combine several captures into one image or PDF, and star the ones you want to keep
+- A frame with a colored background, or the page address and date below the image
 - Searchable history with page title and site; edits are saved automatically
 - Optional 3, 5 or 10 second delay to open a menu or tooltip first
 - 15 interface languages, light and dark theme
@@ -62,7 +67,7 @@ Support the project: https://github.com/sponsors/kilicberkay
 
 Each image carries a localized headline (`tools/lib/store-text.mjs`). In order:
 
-1. `01-editor.png`: the editor with a box, an arrow, text, numbered markers, a highlight and a pixelated address.
+1. `01-editor.png`: the editor with a box, a callout, numbered markers, a highlight and a pixelated address.
 2. `02-full-page.png`: a real full page capture of a long page.
 3. `03-region.png`: region selection in progress, with the toolbar popup.
 4. `04-hide-details.png`: names pixelated and order numbers erased, before and after.

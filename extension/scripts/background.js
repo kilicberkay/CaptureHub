@@ -635,7 +635,9 @@ async function openEditor(blob, mode, truncated, tab, found = []) {
     if (tab.incognito) Object.assign(meta, { url: '', title: '', private: true });
     bitmap.close();
     const id = await CaptureStore.save(blob, meta);
-    const editor = await chrome.tabs.create({ url: chrome.runtime.getURL(`editor/editor.html?id=${id}`) });
+    const { afterCapture } = await chrome.storage.local.get({ afterCapture: CaptureSettings.DEFAULTS.afterCapture });
+    const then = afterCapture === 'open' ? '' : `&then=${afterCapture}`;
+    const editor = await chrome.tabs.create({ url: chrome.runtime.getURL(`editor/editor.html?id=${id}${then}`) });
     if (tab.incognito) await chrome.storage.session.set({ [`private:${editor.id}`]: id });
     return id;
 }

@@ -4,7 +4,7 @@ const LANGUAGE_NAMES = {
     en: 'English', tr: 'Türkçe', de: 'Deutsch', es: 'Español', fr: 'Français', hi: 'हिन्दी', id: 'Bahasa Indonesia',
     ja: '日本語', pt_BR: 'Português (Brasil)', ru: 'Русский', ar: 'العربية', bn: 'বাংলা', ur: 'اردو', vi: 'Tiếng Việt', zh_CN: '简体中文'
 };
-const MODE_KEYS = { visible: 'modeVisible', full: 'modeFull', region: 'modeRegion', element: 'modeElement', import: 'modeImport' };
+const MODE_KEYS = { visible: 'modeVisible', full: 'modeFull', region: 'modeRegion', element: 'modeElement', import: 'modeImport', combined: 'modeCombined' };
 // Komut adları arayüz dilinde gösterilir (Chrome'un açıklaması tarayıcı dilindedir); sıra da buradan gelir
 const COMMAND_KEYS = { capture_visible: 'modeVisible', capture_full: 'modeFull', capture_region: 'modeRegion', capture_element: 'modeElement', capture_repeat: 'modeRepeat' };
 // Boş bırakılan bağlantı gizlenir
@@ -47,6 +47,7 @@ function showValues(values) {
     $('nameTemplate').value = values.nameTemplate;
     $('delay').value = String(values.delay);
     $('historyLimit').value = String(values.historyLimit);
+    $('afterCapture').value = values.afterCapture;
 }
 
 function bindControls() {
@@ -65,6 +66,7 @@ function bindControls() {
     $('quality').addEventListener('change', (event) => save('quality', Number(event.target.value) / 100));
     $('nameTemplate').addEventListener('change', (event) => save('nameTemplate', event.target.value.trim()));
     $('delay').addEventListener('change', (event) => save('delay', Number(event.target.value)));
+    $('afterCapture').addEventListener('change', (event) => save('afterCapture', event.target.value));
     // Sınır düşürülünce fazla eski kayıtlar bir sonraki yakalamayı beklemeden silinir
     $('historyLimit').addEventListener('change', async (event) => {
         await save('historyLimit', Number(event.target.value));
@@ -139,6 +141,83 @@ function releaseThumbs() {
     for (const url of thumbUrls.splice(0)) URL.revokeObjectURL(url);
 }
 
+// Toplu işlem için işaretlenen kayıtlar; arama değişse de korunur
+const selectedIds = new Set();
+function showSelection() {
+    $('historyBar').hidden = selectedIds.size === 0;
+    $('selectedCount').textContent = CaptureI18n.t('selectedCount', { n: selectedIds.size });
+    for (const id of ['combineImage', 'combinePdf']) $(id).disabled = selectedIds.size < 2;
+}
+
+// Seçilenler eskiden yeniye sırayla yüklenir: bellekte aynı anda tek taban görüntü durur
+async function eachSelected(work) {
+    const buttons = $('historyBar').querySelectorAll('button');
+    buttons.forEach((button) => (button.disabled = true));
+    const settings = await chrome.storage.local.get(DEFAULTS);
+    await document.fonts.load('600 16px Geist').catch(() => {});
+    try {
+        for (const id of [...selectedIds].sort((a, b) => a - b)) {
+            const capture = await CaptureExport.load(id);
+            if (capture) await work(capture, settings);
+            if (capture) capture.base.close();
+        }
+        return settings;
+    } finally {
+        buttons.forEach((button) => (button.disabled = false));
+        showSelection();
+    }
+}
+
+async function downloadSelected() {
+    let n = 0;
+    await eachSelected(async (capture, settings) => {
+        const canvas = CaptureExport.compose(capture, settings);
+        const chosen = CaptureExport.FORMATS[settings.format];
+        // WebP'ye sığmayan uzun görüntü PNG olarak iner
+        const format = CaptureExport.tooLarge(chosen, canvas) ? CaptureExport.FORMATS.png : chosen;
+        const name = CaptureExport.fileName(settings.nameTemplate, capture.meta, new Date(capture.createdAt), format);
+        const downloadId = await CaptureExport.save(await CaptureExport.toFile(canvas, format, settings.quality), name);
+        await CaptureStore.update(capture.meta.id, { downloadId });
+        n++;
+    });
+    await renderHistory();
+    flashStatus(CaptureI18n.t('filesDownloaded', { n }));
+}
+
+async function combinePdf() {
+    const pages = [];
+    const { nameTemplate } = await eachSelected(async (capture, settings) => {
+        pages.push(...await CaptureExport.pdfPages(CaptureExport.compose(capture, settings), settings.quality));
+    });
+    const format = CaptureExport.FORMATS.pdf;
+    const name = CaptureExport.fileName(nameTemplate, { mode: 'combined' }, new Date(), format);
+    await CaptureExport.save(CaptureExport.pdfFile(pages), name);
+    flashStatus(CaptureI18n.t('downloaded', { name }));
+}
+
+// Birleşen görüntü yeni bir kayıttır; şerit ve çerçeve onun düzenleyicisinde eklenir
+async function combineImage() {
+    const parts = [];
+    await eachSelected((capture) => {
+        // Sınırı aşan seçimde kalan görüntüler boşuna çizilmez
+        if (!parts.length || CaptureExport.stackLayout([...parts, capture.base])) {
+            parts.push(CaptureExport.compose(capture, { stamp: false, frame: 'none' }));
+        } else parts.full = true;
+    });
+    const layout = !parts.full && CaptureExport.stackLayout(parts);
+    if (!layout) return flashStatus(CaptureI18n.t('combineTooLarge'));
+    const canvas = Object.assign(document.createElement('canvas'), { width: layout.width, height: layout.height });
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    parts.forEach((part, i) => ctx.drawImage(part, layout.places[i].x, layout.places[i].y));
+    const blob = await CaptureExport.encode(canvas, 'image/png');
+    const id = await CaptureStore.save(blob, { mode: 'combined', width: canvas.width, height: canvas.height, truncated: false, url: '', title: '' });
+    selectedIds.clear();
+    await renderHistory();
+    chrome.tabs.create({ url: chrome.runtime.getURL(`editor/editor.html?id=${id}`) });
+}
+
 function historyRow(row) {
     const item = document.createElement('li');
     item.className = 'history-row';
@@ -161,13 +240,31 @@ function historyRow(row) {
 
     const actions = document.createElement('span');
     actions.className = 'buttons';
+    const star = chipButton('star', async () => {
+        await CaptureStore.update(row.id, { starred: !row.starred });
+        // Yıldızı kalkan eski kayıt sınırın dışında kalmış olabilir; bir sonraki yakalamada silinir
+        renderHistory();
+    });
+    star.classList.add('star');
+    star.textContent = row.starred ? '★' : '☆';
+    star.title = CaptureI18n.t('starHint');
+    star.setAttribute('aria-label', CaptureI18n.t('star'));
+    star.setAttribute('aria-pressed', String(Boolean(row.starred)));
+    actions.append(star);
     actions.append(chipButton('historyOpen', () => chrome.tabs.create({ url: chrome.runtime.getURL(`editor/editor.html?id=${row.id}`) })));
     if (Number.isInteger(row.downloadId)) actions.append(chipButton('historyFolder', () => showInFolder(row.downloadId)));
     actions.append(chipButton('historyDelete', async () => {
         await CaptureStore.remove(row.id);
         renderHistory();
     }));
-    item.append(thumbImage(row.id, 'history-thumb'), info, actions);
+    const pick = Object.assign(document.createElement('input'), { type: 'checkbox', value: row.id, checked: selectedIds.has(row.id) });
+    pick.setAttribute('aria-label', `${CaptureI18n.t('toolSelect')}: ${title.textContent}`);
+    pick.addEventListener('change', () => {
+        if (pick.checked) selectedIds.add(row.id);
+        else selectedIds.delete(row.id);
+        showSelection();
+    });
+    item.append(pick, thumbImage(row.id, 'history-thumb'), info, actions);
     return item;
 }
 
@@ -180,12 +277,16 @@ function matches(row, query) {
 async function renderHistory() {
     const rows = await CaptureStore.list();
     const query = CaptureGeometry.foldText($('historySearch').value.trim());
-    const shown = rows.filter((row) => matches(row, query));
+    const shown = rows.filter((row) => matches(row, query) && (row.starred || !$('starredOnly').checked));
+    const ids = new Set(rows.map((row) => row.id));
+    for (const id of selectedIds) if (!ids.has(id)) selectedIds.delete(id);
+    showSelection();
     releaseThumbs();
     $('historyList').replaceChildren(...shown.map(historyRow));
     $('historyEmpty').textContent = CaptureI18n.t(rows.length === 0 ? 'historyEmpty' : 'historyNoMatch');
     $('historyEmpty').hidden = shown.length > 0;
     $('historySearch').hidden = rows.length === 0;
+    $('starredRow').hidden = rows.length === 0;
     $('historyClear').hidden = rows.length === 0;
 }
 
@@ -244,6 +345,10 @@ function showSection() {
 
     $('historySearch').placeholder = CaptureI18n.t('historySearch');
     $('historySearch').addEventListener('input', renderHistory);
+    $('starredOnly').addEventListener('change', renderHistory);
+    for (const [id, work] of Object.entries({ downloadSelected, combineImage, combinePdf })) {
+        $(id).addEventListener('click', () => work().catch((error) => flashStatus(CaptureI18n.t(/^err[A-Z]/.test(error.message) ? error.message : 'downloadFailed', { error: error.message }))));
+    }
     $('historyClear').addEventListener('click', async () => {
         if (!confirm(CaptureI18n.t('historyClearConfirm'))) return;
         await CaptureStore.clear();

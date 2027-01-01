@@ -3,6 +3,19 @@
 All notable changes to CaptureHub are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.7.0] - 2027-01-01
+
+### Added
+- **After a capture** setting: open the editor, or also copy or download the capture right away.
+- History: **star** captures to keep them when the history is full, select several and download them together, or combine them into one image or one PDF. Your marks are included.
+- Editor: **line**, **callout** and **magnifier** tools.
+
+### Fixed
+- An incognito capture no longer pushes an ordinary capture out of a full history.
+
+### Changed
+- "Revert to original" in the editor is an icon, so the top bar fits on one line again.
+
 ## [1.6.0] - 2027-01-01
 
 ### Added

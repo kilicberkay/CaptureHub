@@ -18,7 +18,9 @@
         <span class="text-strong">CaptureHub</span>
         <span id="info" class="meta"></span>
         <div class="actions">
-            <button id="revert" type="button" class="chip" data-i18n="revertOriginal" hidden>Revert to original</button>
+            <button id="revert" type="button" class="chip icon" data-i18n-label="revertOriginal" data-i18n-title="revertOriginal" aria-label="Revert to original" hidden>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4v5h5M4.6 9A6 6 0 1 1 5 13"/></svg>
+            </button>
             <label class="meta" for="format" data-i18n="formatLabel">Format</label>
             <select id="format" data-i18n-label="formatLabel" aria-label="Format">
                 <option value="png">PNG</option>
@@ -55,11 +57,17 @@
         <button type="button" class="chip tool" data-tool="arrow" aria-pressed="false">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17L17 3M9 3h8v8"/></svg><span class="tool-label" data-i18n="toolArrow">Arrow</span>
         </button>
+        <button type="button" class="chip tool" data-tool="line" aria-pressed="false">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17L17 3"/></svg><span class="tool-label" data-i18n="toolLine">Line</span>
+        </button>
         <button type="button" class="chip tool" data-tool="pen" aria-pressed="false">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15c2.5-5 4.5-5 6-2s3.5 3 8-6"/></svg><span class="tool-label" data-i18n="toolPen">Pen</span>
         </button>
         <button type="button" class="chip tool" data-tool="text" aria-pressed="false">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M10 5v12"/></svg><span class="tool-label" data-i18n="toolText">Text</span>
+        </button>
+        <button type="button" class="chip tool" data-tool="callout" aria-pressed="false">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-6l-4 4v-4H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/></svg><span class="tool-label" data-i18n="toolCallout">Callout</span>
         </button>
         <button type="button" class="chip tool" data-tool="number" aria-pressed="false">
             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M8.5 8l1.5-1v6"/></svg><span class="tool-label" data-i18n="toolNumber">Number</span>
@@ -69,6 +77,9 @@
         </button>
         <button type="button" class="chip tool" data-tool="blur" aria-pressed="false">
             <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="6"/><rect x="11" y="3" width="6" height="6"/><rect x="3" y="11" width="6" height="6"/><rect x="11" y="11" width="6" height="6"/></svg><span class="tool-label" data-i18n="toolBlur">Pixelate</span>
+        </button>
+        <button type="button" class="chip tool" data-tool="magnifier" aria-pressed="false">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.5 12.5L17 17"/></svg><span class="tool-label" data-i18n="toolMagnifier">Magnifier</span>
         </button>
         <button type="button" class="chip tool" data-tool="heal" aria-pressed="false">
             <svg viewBox="0 0 20 20" aria-hidden="true"><g transform="rotate(-45 10 10)"><rect x="1.5" y="6.5" width="17" height="7" rx="3.5"/><rect x="7.5" y="6.5" width="5" height="7"/></g><circle cx="5.6" cy="14.4" r=".4"/><circle cx="14.4" cy="5.6" r=".4"/></svg><span class="tool-label" data-i18n="toolHeal">Spot healing</span>
@@ -183,6 +194,7 @@
     <script src="tools.js"></script>
     <script src="heal.js"></script>
     <script src="pdf.js"></script>
+    <script src="export.js"></script>
     <script src="editor.js"></script>
 </body>
 

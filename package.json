@@ -1,6 +1,6 @@
 {
   "name": "capturehub",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "description": "Screenshot Chrome extension: visible area, full page, region and element capture with an annotation editor.",
   "license": "MIT",
@@ -10,6 +10,7 @@
     "test:quick": "node tools/run-tests.js --no-e2e",
     "test:e2e": "node --test --test-timeout=400000 tests/e2e/*.test.mjs",
     "build": "node tools/build.js",
+    "edge": "node tools/build.js && node tools/make-edge-kit.mjs",
     "images": "node tools/make-store-assets.mjs && node tools/make-readme-shots.mjs",
     "demo": "node tools/make-demo.mjs en && node tools/make-demo.mjs tr"
   },

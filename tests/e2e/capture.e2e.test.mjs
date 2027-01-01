@@ -607,6 +607,127 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
         await editor.close();
     });
 
+    it('düzenleyici: çizgi, konuşma balonu ve büyüteç çizilir; büyüteç sonradan bulanıklaşan ayrıntıyı göstermez', async () => {
+        await env.focus(page);
+        await env.swEval('runCapture("visible")');
+        const editor = await openEditor((await latest()).id);
+        const toCss = await canvasHelpers(editor);
+        await editor.eval('document.querySelector("[data-tool=line]").click()');
+        await drag(env, editor, toCss(100, 300), toCss(300, 300));
+        await editor.eval('document.querySelector("[data-tool=callout]").click()');
+        await drag(env, editor, toCss(400, 200), toCss(500, 300));
+        await editor.waitFor('!textInput.hidden', 2000);
+        await editor.eval('textInput.value = "Not"; closeTextInput(true)');
+        await editor.eval('document.querySelector("[data-tool=magnifier]").click()');
+        await drag(env, editor, toCss(700, 200), toCss(860, 360));
+        const items = await editor.eval('state.items.map(({ type, x1, x2, text, w }) => ({ type, x1, x2, text, w }))');
+        assert.deepEqual(items.map((item) => item.type), ['line', 'callout', 'magnifier']);
+        assert.equal(items[1].text, 'Not');
+        assert.ok(items[1].w > 10 && Math.abs(items[1].x1 - 400) < 4 && Math.abs(items[1].x2 - 500) < 4);
+        const leak = await editor.eval(`(() => {
+            const c = document.createElement('canvas');
+            c.width = c.height = 200;
+            const x = c.getContext('2d');
+            x.fillStyle = '#ffffff';
+            x.fillRect(0, 0, 200, 200);
+            x.fillStyle = '#000000';
+            for (let i = 0; i < 200; i += 4) x.fillRect(i, 90, 2, 20);
+            const common = { color: '#ff0000', size: 'm' };
+            CaptureExport.paintItems(x, [{ type: 'magnifier', ...common, x1: 20, y1: 20, x2: 180, y2: 180 }, { type: 'blur', ...common, x1: 0, y1: 90, x2: 200, y2: 110 }]);
+            return [...x.getImageData(60, 100, 80, 1).data].filter((v, i) => i % 4 === 0 && (v < 60 || v > 195)).length;
+        })()`);
+        assert.equal(leak, 0, 'çizgiler seçilemez');
+        await editor.close();
+    });
+
+    it('geçmiş: yıldızlı kayıt sınırda silinmez, gizli kayıt sınıra sayılmaz; süzülür', async () => {
+        const ids = await env.swEval(`(async () => {
+            const { historyLimit } = await chrome.storage.local.get({ historyLimit: 30 });
+            await CaptureStore.clear();
+            await chrome.storage.local.set({ historyLimit: 10 });
+            const canvas = new OffscreenCanvas(40, 30);
+            canvas.getContext('2d');
+            const blob = await canvas.convertToBlob();
+            const meta = { mode: 'visible', width: 40, height: 30, truncated: false, url: '', title: '' };
+            const first = await CaptureStore.save(blob, meta);
+            await CaptureStore.update(first, { starred: true });
+            const second = await CaptureStore.save(blob, meta);
+            const secret = await CaptureStore.save(blob, { ...meta, private: true });
+            for (let i = 0; i < 10; i++) await CaptureStore.save(blob, meta);
+            const rows = (await CaptureStore.list()).map((row) => row.id);
+            const kept = Boolean(await CaptureStore.get(secret));
+            await CaptureStore.remove(secret);
+            await chrome.storage.local.set({ historyLimit });
+            return { first, second, rows, kept };
+        })()`);
+        assert.equal(ids.rows.length, 11);
+        assert.ok(ids.rows.includes(ids.first) && !ids.rows.includes(ids.second) && ids.kept);
+        const options = await env.openExtensionPage('options/options.html#history');
+        await options.waitFor('document.querySelectorAll("#historyList li").length === 11', 5000);
+        await options.eval('document.getElementById("starredOnly").click()');
+        await options.waitFor('document.querySelectorAll("#historyList li").length === 1', 5000);
+        await options.eval('document.querySelector(".star").click()');
+        await options.waitFor('document.querySelectorAll("#historyList li").length === 0', 5000);
+        await options.close();
+    });
+
+    it('geçmiş: seçilenler tek görüntüde ve tek PDF dosyasında birleşir, toplu iner; işaretler korunur', async () => {
+        await env.cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: env.downloadDir });
+        const ids = await env.swEval(`(async () => {
+            const made = [];
+            for (const [color, width, height] of [['#ff0000', 300, 200], ['#0000ff', 200, 100]]) {
+                const canvas = new OffscreenCanvas(width, height);
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = color;
+                ctx.fillRect(0, 0, width, height);
+                made.push(await CaptureStore.save(await canvas.convertToBlob(), { mode: 'visible', width, height, truncated: false, url: '', title: '' }));
+            }
+            await CaptureStore.saveEdits(made[0], { items: [{ type: 'line', color: '#00ff00', size: 'xl', ref: 2000, x1: 0, y1: 100, x2: 300, y2: 100 }], base: null }, null);
+            return made;
+        })()`);
+        const options = await env.openExtensionPage('options/options.html#history');
+        await options.waitFor('document.querySelectorAll("#historyList input[type=checkbox]").length >= 2', 5000);
+        assert.equal(await options.eval('document.getElementById("historyBar").hidden'), true);
+        await options.eval(`for (const id of ${JSON.stringify(ids)}) document.querySelector('#historyList input[value="' + id + '"]').click()`);
+        assert.equal(await options.eval('document.getElementById("historyBar").hidden'), false);
+        const before = await count();
+        const downloads = () => env.swEval("chrome.downloads.search({ orderBy: ['-startTime'] }).then((items) => items.map((item) => item.mime))");
+        const had = (await downloads()).length;
+        await options.eval('document.getElementById("combinePdf").click()');
+        for (let i = 0; i < 30 && (await downloads()).length < had + 1; i++) await wait(200);
+        assert.equal((await downloads())[0], 'application/pdf');
+        await options.eval('document.getElementById("downloadSelected").click()');
+        for (let i = 0; i < 30 && (await downloads()).length < had + 3; i++) await wait(200);
+        assert.equal((await downloads()).length, had + 3);
+        await options.eval('document.getElementById("combineImage").click()');
+        for (let i = 0; i < 30 && await count() === before; i++) await wait(200);
+        const meta = await latest();
+        assert.deepEqual([meta.mode, meta.width, meta.height], ['combined', 300, 316]);
+        const colors = await env.swEval(`(async () => {
+            const bitmap = await createImageBitmap(await CaptureStore.get(${meta.id}));
+            const ctx = new OffscreenCanvas(300, 316).getContext('2d');
+            ctx.drawImage(bitmap, 0, 0);
+            return [[150, 50], [150, 100], [150, 250], [10, 250]].map(([x, y]) => Array.from(ctx.getImageData(x, y, 1, 1).data).slice(0, 3).join());
+        })()`);
+        assert.deepEqual(colors, ['255,0,0', '0,255,0', '0,0,255', '255,255,255']);
+        await options.close();
+    });
+
+    it('yakaladıktan sonra: ayara göre kopyalanır ya da indirilir, sayfa yenilenince yinelenmez', async () => {
+        for (const [after, expected] of [['copy', /copied/i], ['download', /capturehub-/]]) {
+            await env.swEval(`chrome.storage.local.set({ afterCapture: '${after}' })`);
+            await env.focus(page);
+            await env.swEval('runCapture("visible")');
+            const { id } = await latest();
+            const editor = await env.attach(`editor.html?id=${id}`);
+            await editor.waitFor('document.getElementById("status").textContent.length > 0', 8000);
+            assert.match(await editor.eval('document.getElementById("status").textContent'), expected);
+            assert.equal(await editor.eval('location.search'), `?id=${id}`);
+            await editor.close();
+        }
+        await env.swEval("chrome.storage.local.remove('afterCapture')");
+    });
+
     it('görsel aç: seçilen ya da yapıştırılan görsel geçmişe girer ve düzenlenir; görsel olmayan dosya reddedilir', async () => {
         const before = await count();
         const opener = await env.openExtensionPage('editor/editor.html?open=1');
@@ -637,7 +758,7 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
         assert.match(await opener.eval(`(async () => {
             const real = exportCanvas;
             exportCanvas = () => { throw new Error('hazırlandı'); };
-            canvas.height = WEBP_MAX + 1;
+            canvas.height = CaptureExport.WEBP_MAX + 1;
             const { value } = document.getElementById('format');
             document.getElementById('format').value = 'webp';
             await download().catch((error) => setStatus(error.message));
@@ -677,7 +798,7 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
         const options = await env.openExtensionPage('options/options.html#history');
         await options.waitFor('document.querySelectorAll(".history-row").length > 0', 5000);
         const first = await options.eval('Array.from(document.querySelector(".history-row").querySelectorAll("button")).map((b) => b.textContent)');
-        assert.deepEqual(first, ['Open', 'Show in folder', 'Delete']);
+        assert.deepEqual(first, ['☆', 'Open', 'Show in folder', 'Delete']);
         assert.equal(await options.eval('document.querySelector(".history-site").textContent'), '127.0.0.1');
         await options.close();
     });

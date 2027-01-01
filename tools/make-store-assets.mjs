@@ -89,6 +89,11 @@ function iconHtml() {
     return `<style>html,body{margin:0;background:transparent}img{display:block;margin:16px}</style><img src="${LOGO}" width="96" height="96">`;
 }
 
+// Edge mağazası logosu: kenar boşluğu istemez, 300 px önerilir
+function logoHtml(size) {
+    return `<style>html,body{margin:0;background:transparent}img{display:block}</style><img src="${LOGO}" width="${size}" height="${size}">`;
+}
+
 // Dile göre dil ve yazı yönü (ar, ur sağdan sola) belgeye yazılır; yazı tipi seçimi buna bağlıdır
 function render(env, locale, html, file, width, height) {
     return renderHtml(env.cdp, html, file, { width, height, lang: locale.replace('_', '-'), dir: RTL.has(locale) ? 'rtl' : 'ltr' });
@@ -106,7 +111,7 @@ function showcaseTargets(page) {
     })())`).then(JSON.parse);
 }
 
-// Kutu + 1 (gelir kartı), metin + ok (grafiğin tepesi), vurgu + 2 (bülten satırı), e-posta bulanıklaştırma
+// Kutu + 1 (gelir kartı), konuşma balonu (grafiğin tepesi), vurgu + 2 (bülten satırı), e-posta bulanıklaştırma
 function showcaseAnnotations(t, label) {
     return `(() => {
         const t = ${JSON.stringify(t)};
@@ -118,15 +123,14 @@ function showcaseAnnotations(t, label) {
         const v = t.revenue;
         item({ type: 'rect', color: pink, x1: v.x - 6, y1: v.y - 6, x2: v.x + v.w + 6, y2: v.y + v.h + 6 });
         item({ type: 'number', color: pink, x1: v.x + v.w - r - 6, y1: v.y + r + 6, r, n: 1 });
-        // Metin grafiğin boş sol üst bölümünde; ok metnin sonundan tepe noktasına
+        // Konuşma balonu grafiğin boş sol üst bölümünde; kuyruğu tepe noktasını gösterir
         const px = CaptureTools.fontFor(W, 'm');
         const text = ${JSON.stringify(label)};
         const size = CaptureTools.measureText(ctx, text, px);
         const peak = { x: t.peak.x + t.peak.w / 2, y: t.peak.y + t.peak.h / 2 };
         const tx = Math.max(t.chart.x + 70, peak.x - size.w - 130);
         const ty = peak.y + 14;
-        item({ type: 'text', color: pink, x1: tx, y1: ty, text, px, ...size });
-        item({ type: 'arrow', color: pink, x1: tx + size.w + 10, y1: ty + size.h / 2, x2: peak.x - 12, y2: peak.y + 2 });
+        item({ type: 'callout', color: '#c2185b', x1: peak.x - 8, y1: peak.y + 2, x2: tx, y2: ty, text, px, ...size });
         const n = t.newsletter;
         item({ type: 'highlight', color: amber, x1: n.x - 8, y1: n.y + 2, x2: n.x + n.w + 8, y2: n.y + n.h - 2 });
         const s = t.sources;
@@ -207,13 +211,14 @@ async function prepare(env) {
         [editorId, 'Weekly performance · Northwind', 'https://app.northwind.example/reports/weekly']
     ];
     for (const [id, title, url] of history) await env.swEval(`CaptureStore.update(${id}, ${JSON.stringify({ title, url })})`);
+    await env.swEval(`CaptureStore.update(${editorId}, { starred: true })`);
     // Geçmişte dört mod da görünsün diye iki parça daha
     for (const [mode, rect, title, url] of [
         ['element', { x: 267, y: 296, width: 636, height: 306 }, 'Revenue by day · Northwind', 'https://app.northwind.example/reports/revenue'],
         ['region', { x: 267, y: 152, width: 480, height: 130 }, 'Key figures · Northwind', 'https://app.northwind.example/dashboard']
     ]) {
         await env.swEval(`(async () => {
-            const blob = await cropTo(await createImageBitmap(await CaptureStore.get(${editorId})), ${JSON.stringify(rect)}, 1);
+            const { blob } = await cropTo(await createImageBitmap(await CaptureStore.get(${editorId})), [], ${JSON.stringify(rect)}, 1);
             await CaptureStore.save(blob, ${JSON.stringify({ mode, width: rect.width, height: rect.height, truncated: false, title, url })});
         })()`);
     }
@@ -286,6 +291,7 @@ async function main() {
             await render(env, locale, tileHtml({ width: 1400, height: 560, layout: 'marquee' }, locale, shots.editor), join(promo, 'promo-marquee-1400x560.png'), 1400, 560);
             if (locale === 'en') {
                 await renderHtml(env.cdp, iconHtml(), join(OUT, 'store-icon-128.png'), { width: 128, height: 128, transparent: true });
+                await renderHtml(env.cdp, logoHtml(300), join(OUT, 'store-logo-300.png'), { width: 300, height: 300, transparent: true });
                 await render(env, 'en', tileHtml({ width: 1280, height: 640, layout: 'social' }, 'en', shots.editor), join(OUT, 'social-preview-1280x640.png'), 1280, 640);
                 copyFileSync(join(promo, 'promo-marquee-1400x560.png'), join(ROOT, 'docs', 'images', 'banner.png'));
             }

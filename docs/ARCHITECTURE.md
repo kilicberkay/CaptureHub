@@ -19,6 +19,7 @@ folder is loaded as it is. npm is used only for tests, packaging, and the image 
 | Editor | `extension/editor/` | Drawing (`tools.js`) and interaction (`editor.js`): select, move, handles, undo/redo, crop, rotate, resize, pen, ellipse, colors (presets, custom, eyedropper), sizes XS–XL, copy, export through `chrome.downloads` |
 | Fill engine | `extension/editor/heal.js` (`CaptureHeal`) | `inpaint(imageData, mask)`: rebuilds masked pixels from their surroundings (layered weighted average, then SOR Laplace smoothing). Used by spot healing (brush mask) and content-aware fill (rectangle mask) |
 | PDF writer | `extension/editor/pdf.js` (`CapturePdf`) | `planPages(width, height, costAt)`: splits a long image into A4 pages, at the plainest unchanged pixel row (`rowCost`) in the last 15% of the page. `build(pages)`: writes the JPEG pages into one PDF file without a library |
+| Export | `extension/editor/export.js` (`CaptureExport`) | Draws the marks (`paintItems`), adds the address strip and frame (`compose`), writes PNG, JPEG, WebP or PDF; shared by the editor and the history's bulk download and combine |
 | Settings page | `extension/options/` | Preferences, backup, reset, history (search, source site, show in folder), current shortcuts, about, support |
 | Translations | `extension/shared/i18n.js` (`CaptureI18n`), `extension/_locales/` | 15 languages with the same keys; manifest, shortcut, and menu texts |
 | Styles | `extension/shared/ui.css` | Design tokens shared with FillHub, dark theme, common classes |

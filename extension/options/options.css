@@ -479,3 +479,29 @@ kbd {
         flex-wrap: wrap;
     }
 }
+
+.history-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.history-bar[hidden],
+.check[hidden] { display: none; }
+
+.check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.history-row input[type="checkbox"],
+.check input {
+    width: 16px;
+    height: 16px;
+    accent-color: #c2185b;
+}
+
+.star[aria-pressed="true"] { color: #f59e0b; }
