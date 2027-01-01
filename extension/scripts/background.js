@@ -12,6 +12,8 @@ const PRELOAD_TIMEOUT_MS = 1500;
 const PRELOAD_END_MS = 400;
 // Sabit öğeler gizlendikten sonra yeniden çizim için bekleme
 const HIDE_WAIT_MS = 60;
+// Komşu dilimler bu kadar (CSS pikseli) örtüşür: kesirli ölçekte (%110, %125) yuvarlama, dilim arasında boş satır bırakmasın
+const SLICE_OVERLAP = 2;
 // Hata nedeni simgenin ipucunda bu kadar kalır
 const ERROR_TITLE_MS = 8000;
 // ponytail: tuval yüksekliği CaptureGeometry.maxCanvasHeight ile sınırlı (dar sayfada 32000 px). Sınır: aşan kısım
@@ -76,6 +78,10 @@ function measurePage(selected, wide) {
             }
         }
     }
+    // Bölüme yapışan kaydırma (scroll snap) istenen konumu değiştirir ve dilimler arasında boşluk bırakır
+    for (const el of state.scroller ? [state.scroller] : [document.documentElement, document.body]) {
+        if (el) state.restore.push(CaptureGeometry.overrideStyle(el, { 'scroll-snap-type': 'none' }));
+    }
     const page = { scrollY: state.scrollY, viewportWidth: window.innerWidth, width, height, contentWidth: width, dpr: window.devicePixelRatio };
     if (state.scroller) {
         const el = state.scroller;
@@ -116,7 +122,7 @@ function applyFixedVisibility(first, last) {
     for (let node = state.scroller; node; node = node.assignedSlot || node.parentNode || node.host) shells.add(node);
     const { clip } = state;
     for (const el of CaptureGeometry.deepElements(document)) {
-        const { position } = getComputedStyle(el);
+        const { position, zIndex } = getComputedStyle(el);
         if (position === 'sticky') {
             state.restore.push(CaptureGeometry.overrideStyle(el, {
                 transition: 'none', position: 'relative', top: 'auto', right: 'auto', bottom: 'auto', left: 'auto'
@@ -128,6 +134,9 @@ function applyFixedVisibility(first, last) {
         // Kapsayıcının dışındaki öğeler (üst çubuk, menü) görüntüye zaten bir kez girer
         const outside = rect.right <= clip.x || rect.left >= clip.x + clip.width || rect.bottom <= clip.y || rect.top >= clip.y + clip.height;
         if (outside || CaptureGeometry.fixedShown(first, last, rect, window.innerWidth, window.innerHeight)) continue;
+        if (CaptureGeometry.isBackdrop(rect, zIndex, Boolean(el.textContent.trim()), window.innerWidth, window.innerHeight)) continue;
+        // Açık iletişim kutusunun karartması gizlenemez; kutu da sayfa başında bir kez görünür
+        if (first && el.matches(':modal')) continue;
         // opacity: görünürlüğü kendi belirleyen alt öğeler de gizlenir; geçiş animasyonu kapatılır
         state.hidden.push(CaptureGeometry.overrideStyle(el, { transition: 'none', opacity: '0' }));
     }
@@ -199,10 +208,10 @@ async function captureFullPage(tab, range = null, selected = false) {
             page.pageHeight = await preloadPage(target, page, top, range ? Math.min(limit, top + range.height) : limit);
         }
         height = Math.min(range ? range.height : page.pageHeight, page.pageHeight - top);
-        const offsets = CaptureGeometry.planRange(top, height, page.viewportHeight, page.pageHeight).filter((y) => y < limit);
+        const offsets = CaptureGeometry.planRange(top, height, page.viewportHeight, page.pageHeight, SLICE_OVERLAP).filter((y) => y < limit);
         const end = page.pageHeight - page.viewportHeight;
         // Yatay taşan sayfada her satır soldan sağa birkaç dilimde alınır
-        const columns = page.contentWidth > page.width ? CaptureGeometry.planRange(0, page.contentWidth, page.width, page.contentWidth) : [null];
+        const columns = page.contentWidth > page.width ? CaptureGeometry.planRange(0, page.contentWidth, page.width, page.contentWidth, SLICE_OVERLAP) : [null];
         const steps = offsets.flatMap((y) => columns.map((x) => ({ x, y })));
         for (const { x, y } of steps) {
             const [{ result: scrolled }] = await chrome.scripting.executeScript({ target, func: scrollPageTo, args: [y, x] });
@@ -231,12 +240,19 @@ async function stitch(slices, page, top, height) {
     const left = px(frame.x);
     const above = px(frame.y);
     const rightX = px(frame.x + frame.width);
-    const right = px(page.width) - rightX;
+    // Kesirli ölçekte görünümün yuvarlanmış boyu görüntüden bir piksel uzun olabilir
+    const right = Math.max(0, Math.min(px(page.width), first.width) - rightX);
     const belowY = px(frame.y + frame.height);
-    const below = px(page.height) - belowY;
-    const contentWidth = page.contentWidth > page.width ? px(page.contentWidth) : crop.width;
+    const viewHeight = Math.min(px(page.height), first.height);
+    const below = Math.max(0, viewHeight - belowY);
+    // Yuvarlama yüzünden ekran görüntüsü hesaplanandan bir piksel kısa olabilir: tuval gerçekten çizilen yerde biter
+    const drawnWidth = Math.min(crop.width, first.width - crop.x);
+    const drawnHeight = Math.min(crop.height, first.height - crop.y);
+    const contentWidth = page.contentWidth > page.width
+        ? Math.min(px(page.contentWidth), px(Math.max(...slices.map((slice) => slice.x))) + drawnWidth) : drawnWidth;
+    const contentHeight = Math.min(px(height), px(Math.max(...slices.map((slice) => slice.y)) - top) + drawnHeight);
     const width = left + contentWidth + right;
-    const fullHeight = above + px(height) + below;
+    const fullHeight = above + contentHeight + below;
     const maxHeight = CaptureGeometry.maxCanvasHeight(width);
     const canvas = new OffscreenCanvas(width, Math.min(fullHeight, maxHeight));
     const ctx = canvas.getContext('2d');
@@ -244,13 +260,13 @@ async function stitch(slices, page, top, height) {
         const bitmap = await createImageBitmap(slice.blob);
         ctx.drawImage(bitmap, crop.x, crop.y, crop.width, crop.height, left + px(slice.x), above + px(slice.y - top), crop.width, crop.height);
         if (below > 0 && slice === slices.at(-1)) {
-            ctx.drawImage(bitmap, crop.x, belowY, crop.width, below, left, above + px(height), crop.width, below);
+            ctx.drawImage(bitmap, crop.x, belowY, crop.width, below, left, above + contentHeight, crop.width, below);
         }
         bitmap.close();
     }
     if (above > 0) ctx.drawImage(first, crop.x, 0, crop.width, above, left, 0, crop.width, above);
     // Yan sütunlar bir ekran yüksekliğindedir; altları son piksel satırıyla (zemin rengi) uzatılır
-    const sideHeight = px(page.height);
+    const sideHeight = viewHeight;
     for (const [fromX, toX, sideWidth] of [[0, 0, left], [rightX, left + crop.width, right]]) {
         if (sideWidth <= 0) continue;
         ctx.drawImage(first, fromX, 0, sideWidth, sideHeight, toX, 0, sideWidth, sideHeight);
