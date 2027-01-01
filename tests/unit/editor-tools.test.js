@@ -38,3 +38,14 @@ test('stampLayout: sığarsa tek satır, sığmazsa iki satır; uzun adres kısa
     assert.ok(narrow.lines[0].text.endsWith('…') && measure(narrow.lines[0].text) <= 200);
     assert.equal(T.stampLayout(measure, 1000, '', '01.01.2027').lines.length, 1, 'adres yoksa yalnız tarih');
 });
+
+test('stampLayout: çok uzun adres az ölçümle kısaltılır, çift birimli karakter bölünmez', () => {
+    let calls = 0;
+    const measure = (text) => {
+        calls++;
+        return text.length * 10;
+    };
+    const { text } = T.stampLayout(measure, 205, '😀'.repeat(5000), '01.01.2027').lines[0];
+    assert.ok(calls < 40, `${calls} ölçüm`);
+    assert.ok(text.endsWith('…') && text.isWellFormed());
+});

@@ -816,10 +816,10 @@ async function copy() {
 // İndirme kimliği geçmiş kaydına yazılır; ayarlardaki "Klasörde göster" dosyayı bununla bulur
 async function download() {
     const format = FORMATS[document.getElementById('format').value];
-    const source = exportCanvas();
-    if (format.ext === 'webp' && (source.width > WEBP_MAX || source.height > WEBP_MAX)) {
-        return setStatus(CaptureI18n.t('webpTooLarge', { px: WEBP_MAX }));
-    }
+    // Çıktı tuvali büyüktür: taban görüntü zaten sığmıyorsa hiç hazırlanmaz; eklenen şerit ayrıca denetlenir
+    const tooLarge = ({ width, height }) => format.ext === 'webp' && (width > WEBP_MAX || height > WEBP_MAX);
+    const source = tooLarge(canvas) ? canvas : exportCanvas();
+    if (tooLarge(source)) return setStatus(CaptureI18n.t('webpTooLarge', { px: WEBP_MAX }));
     const name = CaptureGeometry.fileName(settings.nameTemplate, state.mode || 'capture', new Date(), format.ext,
         { site: state.host, title: state.title });
     const url = URL.createObjectURL(await (format === FORMATS.pdf ? toPdf(source) : toBlob(format, source)));
@@ -872,7 +872,12 @@ async function openImage(file) {
 
 const imageFile = document.getElementById('imageFile');
 document.getElementById('chooseImage').addEventListener('click', () => imageFile.click());
-imageFile.addEventListener('change', () => imageFile.files[0] && openImage(imageFile.files[0]));
+imageFile.addEventListener('change', () => {
+    const [file] = imageFile.files;
+    // Boşaltılmazsa aynı dosya yeniden seçilince change olayı gelmez
+    imageFile.value = '';
+    if (file) openImage(file);
+});
 document.addEventListener('paste', (event) => {
     if (event.target instanceof Element && event.target.matches('input, textarea')) return;
     const file = Array.from(event.clipboardData.files).find((item) => item.type.startsWith('image/'));

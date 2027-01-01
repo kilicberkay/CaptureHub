@@ -29,6 +29,22 @@
             modalFull: () => `${bands}<dialog id="dialog" style="width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;outline:none;background:#123456"></dialog>`,
             // Kaydırınca küçülen yapışkan başlık ve kaydırınca sabitlenip akıştan çıkan başlık
             shrink: () => `<style>#top { position: sticky; top: 0; height: 120px; background: #111111; } .down #top { height: 60px; }</style><div id="top"></div>${bands}`,
+            shrinkMax: () => `<style>#top { position: sticky; top: 0; height: 120px; max-height: 120px; background: #111111; } .down #top { max-height: 60px; }</style><div id="top"></div>${bands}`,
+            // Sayfa sonuna gelince sondaki boşluk kapanır ve kaydırma sınırı geri çekilir
+            collapse: () => `<style>#tail { height: 200px; } .end #tail { height: 0; transition: height .5s .3s; }</style>${bands}<div id="tail"></div>`,
+            // Kaymayan sayfanın yanında dar, uzun iframe (ör. sohbet)
+            narrowFrame: () => '<div style="position:fixed;inset:0;background:#123456"></div><iframe src="layouts.html?case=framed" style="position:fixed;right:0;top:0;width:300px;height:100%;border:0"></iframe>',
+            // iframe'in içindeki kayan alan iframe'den uzundur; iframe'in kendisi de kayar
+            frameTall: () => '<iframe src="layouts.html?case=framedTall" style="position:fixed;left:0;top:0;width:100%;height:80%;border:0"></iframe>',
+            framedTall: () => `<div style="height:150vh;overflow:auto">${bands}</div>`,
+            // Pencereyle kayan geniş öğe ve ilgisiz uzun iç alan
+            wideAndPanel: () => `<div style="width:2000px;height:200px;background:linear-gradient(to right,#ff0000 1000px,#0000ff 1000px)"></div><div style="height:80vh;width:700px;overflow:auto">${bands}</div>`,
+            // Tuval sınırının sağında kalan öğe
+            far: () => '<div style="width:40000px"><div style="margin-left:36000px;width:1500px;height:300px;background:linear-gradient(to right,#ff0000 750px,#0000ff 750px)"></div></div>',
+            // Geniş tablo: dikey kayan panelin içinde ve ekrandan uzun sarmalayıcıda
+            tablePanel: () => `<div id="panel" style="height:100vh;overflow-y:auto"><div style="height:200px"></div><div id="box" style="width:600px;overflow-x:auto"><div style="width:1500px;height:1600px;background:linear-gradient(to right,#ff0000 750px,#0000ff 750px)"></div></div><div style="height:900px"></div></div>`,
+            tableTall: () => `<div id="box" style="width:600px;overflow-x:auto"><div style="width:1500px;height:1600px;background:linear-gradient(to right,#ff0000 750px,#0000ff 750px)"></div></div>`,
+            sideColumn: () => '<div style="height:100vh;display:flex"><div style="width:400px;flex:none"></div><div style="flex:1;overflow:auto"><div style="width:33000px;height:3000px"></div></div></div>',
             detach: () => `<style>#top { height: 100px; background: #111111; } .down #top { position: fixed; top: 0; left: 0; right: 0; }</style><div id="top"></div>${bands}`,
             // Pencereden geniş öğe: sol 1000 px kırmızı, sağ 1000 px mavi
             wideElement: () => '<div style="width:2000px;height:300px;background:linear-gradient(to right,#ff0000 1000px,#0000ff 1000px)"></div>',
@@ -63,8 +79,11 @@
         const name = new URLSearchParams(location.search).get('case');
         document.body.insertAdjacentHTML('beforeend', CASES[name]());
         if (name.startsWith('modal')) document.getElementById('dialog').showModal();
-        if (name === 'shrink' || name === 'detach') {
+        if (['shrink', 'shrinkMax', 'detach'].includes(name)) {
             addEventListener('scroll', () => document.body.classList.toggle('down', scrollY > 100));
+        }
+        if (name === 'collapse') {
+            addEventListener('scroll', () => document.body.classList.toggle('end', scrollY + innerHeight > 3050 || (scrollY > 1000 && document.body.classList.contains('end'))));
         }
         if (name === 'fade') {
             const seen = new IntersectionObserver((entries) => entries.forEach((entry) => entry.target.classList.toggle('on', entry.isIntersecting)));

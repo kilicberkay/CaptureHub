@@ -78,13 +78,19 @@ var CaptureTools = (() => {
     }
 
     // Bulanıklaştırma: bölgeyi kaba bir ızgaraya indirip büyütür; piksel bloklu bir gizleme
-    function pixelate(ctx, { x, y, width, height }, refWidth) {
+    // Saydam görselde alttaki ayrıntı görünmesin diye bölge önce silinir; bu yüzden tam piksele ve tuvale sınırlanır.
+    function pixelate(ctx, rect, refWidth) {
+        const x = Math.max(0, Math.floor(rect.x));
+        const y = Math.max(0, Math.floor(rect.y));
+        const width = Math.min(ctx.canvas.width, Math.ceil(rect.x + rect.width)) - x;
+        const height = Math.min(ctx.canvas.height, Math.ceil(rect.y + rect.height)) - y;
         if (width < 1 || height < 1) return;
         const block = Math.max(6, Math.round(refWidth / 80));
         const small = document.createElement('canvas');
         small.width = Math.max(1, Math.round(width / block));
         small.height = Math.max(1, Math.round(height / block));
         small.getContext('2d').drawImage(ctx.canvas, x, y, width, height, 0, 0, small.width, small.height);
+        ctx.clearRect(x, y, width, height);
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(small, 0, 0, small.width, small.height, x, y, width, height);
         ctx.imageSmoothingEnabled = true;
@@ -177,9 +183,16 @@ var CaptureTools = (() => {
         const room = Math.max(1, width - pad * 2);
         const fit = (text) => {
             if (measure(text, font) <= room) return text;
-            let end = text.length;
-            while (end > 0 && measure(`${text.slice(0, end)}…`, font) > room) end--;
-            return `${text.slice(0, end)}…`;
+            const letters = Array.from(text);
+            const cut = (count) => `${letters.slice(0, count).join('')}…`;
+            let low = 0;
+            let high = letters.length;
+            while (low < high) {
+                const middle = Math.ceil((low + high) / 2);
+                if (measure(cut(middle), font) <= room) low = middle;
+                else high = middle - 1;
+            }
+            return cut(low);
         };
         const stacked = Boolean(address) && measure(address, font) + measure(time, font) + pad * 2 > room;
         const row = Math.round(px * 1.4);

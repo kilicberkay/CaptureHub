@@ -588,6 +588,38 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
         await opener.eval("openImage(new File(['metin'], 'not.txt', { type: 'text/plain' }))");
         await opener.waitFor('document.getElementById("status").textContent.length > 0', 5000);
         assert.equal(await count(), before);
+        // Aynı dosya yeniden seçilebilir
+        await opener.eval(`(() => {
+            const data = new DataTransfer();
+            data.items.add(new File(['metin'], 'not.txt', { type: 'text/plain' }));
+            imageFile.files = data.files;
+            imageFile.dispatchEvent(new Event('change'));
+        })()`);
+        assert.equal(await opener.eval('imageFile.value'), '');
+        // Yarı saydam görselde bulanık alan, alttaki ayrıntının tamamının yerine geçer
+        const mixed = await opener.eval(`(() => {
+            const c = document.createElement('canvas');
+            c.width = c.height = 200;
+            const x = c.getContext('2d');
+            x.fillStyle = 'rgba(255, 0, 0, 0.5)';
+            for (let i = 0; i < 200; i += 2) x.fillRect(i, 0, 1, 200);
+            CaptureTools.paintItem(x, { type: 'blur', color: '#000000', size: 'm', x1: 0, y1: 0, x2: 200, y2: 200 });
+            return new Set(x.getImageData(0, 3, 6, 1).data.filter((_, i) => i % 4 === 3)).size;
+        })()`);
+        assert.equal(mixed, 1);
+        // WebP sınırını aşan görüntüde çıktı tuvali boşuna hazırlanmaz
+        assert.match(await opener.eval(`(async () => {
+            const real = exportCanvas;
+            exportCanvas = () => { throw new Error('hazırlandı'); };
+            canvas.height = WEBP_MAX + 1;
+            const { value } = document.getElementById('format');
+            document.getElementById('format').value = 'webp';
+            await download().catch((error) => setStatus(error.message));
+            exportCanvas = real;
+            canvas.height = 1;
+            document.getElementById('format').value = value;
+            return document.getElementById('status').textContent;
+        })()`), /16383/);
         const paste = `(async () => {
             const c = new OffscreenCanvas(300, 200);
             const x = c.getContext('2d');

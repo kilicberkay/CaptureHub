@@ -158,6 +158,40 @@ describe('CaptureHub sayfa düzenleri', { skip: SKIP, timeout: 300000 }, () => {
         assert.deepEqual((await full('layouts.html?case=detach')).runs, [[0, 100, '111111'], ...bandsFrom(100)]);
     });
 
+    it('en büyük yüksekliği küçülen başlık ve sonda kapanan boşluk: içerik eksilmez, kaymaz', async () => {
+        assert.deepEqual((await full('layouts.html?case=shrinkMax')).runs, [[0, 120, '111111'], ...bandsFrom(120)]);
+        assert.deepEqual((await full('layouts.html?case=collapse')).runs.slice(0, 6), bandsFrom(0));
+    });
+
+    it('dar iframe ana içerik sayılmaz; iframe içindeki taşan alan satır atlatmaz', async () => {
+        const narrow = await full('layouts.html?case=narrowFrame');
+        assert.ok(narrow.runs.at(-1)[1] < 1000);
+        // iframe'in kendi kaydırması kullanılır: yalnız ekrandaki ilk bantlar görünür, sıraları ve boyları bozulmaz
+        const { runs } = await full('layouts.html?case=frameTall');
+        assert.deepEqual([runs[0], runs[1][0], runs[1][2]], [[0, 500, 'ff0000'], 500, '00ff00']);
+    });
+
+    it('yan sütunlar yatay sınırdan düşülür; iframe içindeki yüklenmemiş görsel de beklenir', async () => {
+        const page = await open('layouts.html?case=sideColumn');
+        const inPage = (func, args) => env.swEval(`(async () => {
+            const target = { tabId: (await activeTab()).id };
+            await chrome.scripting.executeScript({ target, files: ['scripts/geometry.js'] });
+            return (await chrome.scripting.executeScript({ target, func: ${func}, args: ${JSON.stringify(args)} }))[0].result;
+        })()`);
+        const { widthLimit } = await inPage('measurePage', [false, 'page']);
+        await inPage('restorePage', []);
+        assert.ok(widthLimit <= 31600, `sınır ${widthLimit}`);
+        await page.close();
+        const framed = await open('layouts.html?case=frame');
+        await inPage(`() => {
+            const frame = document.querySelector('iframe');
+            window.__capturehub = { frame };
+            frame.contentDocument.body.insertAdjacentHTML('beforeend', '<div style="height:9000px"></div><img loading="lazy" src="/x.png">');
+        }`, []);
+        assert.equal(await inPage('waitForImages', [50]), 1);
+        await framed.close();
+    });
+
     it('her görünüşte beliren içerik yarı saydam alınmaz', async () => {
         assert.deepEqual((await full('layouts.html?case=fade')).runs, bandsFrom(0));
     });
@@ -213,6 +247,32 @@ describe('CaptureHub sayfa düzenleri', { skip: SKIP, timeout: 300000 }, () => {
         assert.deepEqual([width, height], [1500, 200]);
         assert.deepEqual([await column(id, 700), await column(id, 1490)], [[[0, 200, 'ff0000']], [[0, 200, '0000ff']]]);
         await page.close();
+    });
+
+    it('geniş öğe: sayfada ilgisiz kayan alan varken ve tuval sınırının sağındayken de tam alınır', async () => {
+        let page = await open('layouts.html?case=wideAndPanel');
+        let shot = await captureElement(page, 300, 100);
+        assert.deepEqual([shot.width, shot.height], [2000, 200]);
+        assert.deepEqual(await column(shot.id, 1990), [[0, 200, '0000ff']]);
+        await page.close();
+        page = await open('layouts.html?case=far');
+        await page.eval('scrollTo(35900, 0)');
+        shot = await captureElement(page, 300, 100);
+        assert.deepEqual([shot.width, shot.height], [1500, 300]);
+        assert.deepEqual([await column(shot.id, 10), await column(shot.id, 1490)], [[[0, 300, 'ff0000']], [[0, 300, '0000ff']]]);
+        await page.close();
+    });
+
+    it('dikey kayan paneldeki ve ekrandan uzun geniş tablo iki yönde de tam alınır', async () => {
+        for (const [name, y] of [['tablePanel', 300], ['tableTall', 300]]) {
+            const page = await open(`layouts.html?case=${name}`);
+            await page.eval('document.getElementById("box").scrollTo(100, 0)');
+            const { id, width, height } = await captureElement(page, 300, y);
+            assert.deepEqual([width, height], [1500, 1600], name);
+            assert.deepEqual([await column(id, 700), await column(id, 1490)], [[[0, 1600, 'ff0000']], [[0, 1600, '0000ff']]], name);
+            assert.equal(await page.eval('document.getElementById("box").scrollLeft'), 100);
+            await page.close();
+        }
     });
 
     it('kendi içinde kayan alandaki uzun öğe tamamıyla alınır ve alan eski konumuna döner', async () => {
