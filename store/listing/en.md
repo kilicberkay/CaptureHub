@@ -1,9 +1,9 @@
 # Chrome Web Store listing: CaptureHub (English)
 
-**Name:** CaptureHub
+**Name:** CaptureHub: Full Page Screenshot & PDF
 
 **Summary (132 characters max):**
-Capture the visible area, a full page, a region or an element, then annotate with arrows, boxes and pixelation.
+Take a full page screenshot, or capture a region or element. Annotate, pixelate private details, save as PNG, JPEG or PDF.
 
 **Category:** Productivity
 

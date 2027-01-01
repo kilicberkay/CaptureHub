@@ -31,6 +31,7 @@
             <button id="resize" type="button" class="chip icon" data-i18n-label="resize" aria-label="Resize">
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9V3h6M17 11v6h-6M3 3l6 6M17 17l-6-6"/></svg>
             </button>
+            <button id="stamp" type="button" class="chip" aria-pressed="false" data-i18n="stampLabel" data-i18n-title="stampHint">Address and date</button>
             <button id="revert" type="button" class="chip" data-i18n="revertOriginal" hidden>Revert to original</button>
             <button id="zoom" type="button" class="chip zoom" aria-pressed="false" data-i18n-title="zoomHint">100%</button>
             <button id="undo" type="button" class="chip" data-i18n="undo">Undo</button>
@@ -119,6 +120,12 @@
             <textarea id="textInput" class="text-input" rows="1" wrap="off" spellcheck="false" data-i18n-label="textInputLabel" aria-label="Text" hidden></textarea>
         </div>
     </main>
+
+    <section id="opener" class="opener card" hidden>
+        <p data-i18n="dropHint">Paste an image (Ctrl+V), drop it here, or choose a file.</p>
+        <button id="chooseImage" type="button" class="btn-brand" data-i18n="chooseFile">Choose file</button>
+        <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif" hidden>
+    </section>
 
     <p id="status" class="status meta" role="status" aria-live="polite"></p>
 

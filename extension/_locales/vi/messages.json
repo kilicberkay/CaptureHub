@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "CaptureHub"
+    "message": "CaptureHub: Chụp màn hình toàn trang & PDF"
   },
   "extDescription": {
-    "message": "Chụp vùng hiển thị, toàn bộ trang, một vùng hoặc một phần tử, rồi chú thích bằng mũi tên, khung và làm mờ."
+    "message": "Chụp màn hình toàn bộ trang, một vùng hoặc một phần tử. Chú thích, làm mờ thông tin riêng tư, lưu PNG, JPEG hoặc PDF."
   },
   "actionTitle": {
     "message": "CaptureHub: chụp ảnh màn hình"

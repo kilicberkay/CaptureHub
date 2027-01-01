@@ -6,7 +6,9 @@ var CaptureSettings = (() => {
     const MAX_BYTES = 20000;
     const DEFAULTS = {
         theme: 'dark', uiLang: 'auto', format: 'png', quality: 0.92, nameTemplate: '', delay: 0, historyLimit: 30,
-        editorColor: '#f74a87', editorSize: 'm'
+        editorColor: '#f74a87', editorSize: 'm',
+        // Dışa aktarılan görüntünün altına sayfa adresi ve tarih
+        stamp: false
     };
     const DELAYS = [0, 3, 5, 10];
     const HISTORY_LIMITS = [10, 30, 100];
@@ -21,7 +23,8 @@ var CaptureSettings = (() => {
         delay: (v) => DELAYS.includes(v),
         historyLimit: (v) => HISTORY_LIMITS.includes(v),
         editorColor: (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v),
-        editorSize: (v) => SIZES.includes(v)
+        editorSize: (v) => SIZES.includes(v),
+        stamp: (v) => typeof v === 'boolean'
     };
     const KEYS = Object.keys(DEFAULTS);
 

@@ -3,6 +3,24 @@
 All notable changes to CaptureHub are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.5.0] - 2027-01-01
+
+### Added
+- **Address and date** in the editor adds the page address and the capture date below the image when you copy or download it. Only the site and path are written, never the query part of the address.
+- **Open image**: paste, drop or choose an image file and mark it up in the same editor. It is stored in the local history like a capture.
+
+## [1.4.1] - 2027-01-01
+
+### Fixed
+- Full page capture no longer loses content under headers that shrink, or become fixed, while the page scrolls.
+- An element wider than the window, or wider than the scrolling area around it (such as a wide table), is captured at full width, also when the table sits inside a scrolling panel or is taller than the screen.
+- Web apps whose content area also scrolls sideways are captured at full width.
+- Pages that show their content in an embedded frame from the same site are captured in full.
+- Content that fades in when it scrolls into view is no longer captured half transparent.
+
+### Changed
+- The extension name and short description say what CaptureHub does (full page screenshot, PDF) in all 15 languages.
+
 ## [1.4.0] - 2027-01-01
 
 ### Added

@@ -7,7 +7,7 @@ metin, bulanıklaştırma, numara, vurgu, kırpma, geri al/yinele; hazır + öze
 ayar yedeği ve sıfırlama, açık/koyu/sistem tema.
 Çalışma zamanında bağımlılık yok; `extension/` olduğu gibi yüklenir. npm yalnızca testler ve paketleme için.
 Görsel tema FillHub ile aynıdır (`extension/shared/ui.css`: tokenlar, Geist, `chip`/`chip-active`/`meta`/`eyebrow`).
-15 dil: `extension/shared/i18n.js` (her dilde aynı 140 anahtar) ve `extension/_locales/` (manifest, komut, menü metinleri).
+15 dil: `extension/shared/i18n.js` (her dilde aynı anahtarlar) ve `extension/_locales/` (manifest, komut, menü metinleri).
 
 ## Dosya Yapısı
 - `extension/manifest.json`: MV3; izinler `activeTab`, `contextMenus`, `downloads`, `scripting`, `storage`; host izni yok;
@@ -56,7 +56,7 @@ Görsel tema FillHub ile aynıdır (`extension/shared/ui.css`: tokenlar, Geist, 
 4. `npm run build` → `python3 -m zipfile -t dist/capturehub-<sürüm>.zip`.
 5. Elle: `chrome://extensions` → Paketlenmemiş yükle → `extension/`.
 
-Durum (1.4.0): `npm test` tam geçiyor (57 birim, 60 e2e; e2e yaklaşık 1,5 dk). Chromium: Playwright `chromium-1260`
+Durum (1.5.0): `npm test` tam geçiyor (60 birim, 74 e2e; e2e yaklaşık 1,5 dk). Chromium: Playwright `chromium-1260`
 (`~/.cache/ms-playwright`); Arch'ta çalışması için `nss nspr at-spi2-core libcups libxkbcommon libxcomposite libxdamage
 libxfixes libxrandr mesa cairo pango alsa-lib` gerekir. E2E'de simge sağ tık menüsü görsel olarak açılamaz
 (`handleMenuClick` doğrudan çağrılır); `downloads.show` dosya yöneticisini açtığı için tıklanmaz.

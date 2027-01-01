@@ -155,6 +155,9 @@ tooltip before a visible area or full page capture.
 - **Zoom** from 25% to 400%: Ctrl+wheel, + and −, 0 to fit, 1 for 100%. The zoom button shows the scale.
 - **Copy** (`Ctrl+C`) puts a PNG on the clipboard. **Download** (`Ctrl+S`) saves PNG, JPEG, WebP, or PDF (long captures become A4 pages) with your file
   name template.
+- **Address and date** adds the page address (site and path only) and the capture date below the copied or downloaded
+  image.
+- **Open image** in the toolbar popup opens a pasted, dropped, or chosen image in the same editor.
 - **Edits are saved automatically.** Open a capture from the history and it comes back as you left it;
   **Revert to original** removes the edits. The original capture is always kept.
 

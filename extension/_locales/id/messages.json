@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "CaptureHub"
+    "message": "CaptureHub: Screenshot Halaman Penuh & PDF"
   },
   "extDescription": {
-    "message": "Tangkap area terlihat, seluruh halaman, area tertentu, atau elemen, lalu beri anotasi dengan panah, kotak, dan pikselasi."
+    "message": "Screenshot seluruh halaman, area, atau elemen. Beri anotasi, samarkan data pribadi, simpan sebagai PNG, JPEG, atau PDF."
   },
   "actionTitle": {
     "message": "CaptureHub: ambil tangkapan layar"

@@ -1,7 +1,7 @@
 // Düzenleyici: yakalanan görüntüye işaret koyar, seçer, taşır, kırpar, iyileştirir, döndürür, boyutlandırır;
 // kopyalar ve dışa aktarır. Taban görüntüyü değiştiren her işlem (kırpma, iyileştirme, döndürme, boyutlandırma)
 // önce snapshot alır; geri alma taban görüntüyü de geri getirir.
-const MODE_KEYS = { visible: 'modeVisible', full: 'modeFull', region: 'modeRegion', element: 'modeElement' };
+const MODE_KEYS = { visible: 'modeVisible', full: 'modeFull', region: 'modeRegion', element: 'modeElement', import: 'modeImport' };
 // Araç adları ve kısayol harfleri: düğme ipuçları çeviriden ve harften üretilir
 const TOOL_NAMES = {
     select: ['toolSelect', 'V'], rect: ['toolRect', 'R'], ellipse: ['toolEllipse', 'E'], arrow: ['toolArrow', 'A'],
@@ -21,6 +21,8 @@ const HISTORY_PIXELS = 100000000;
 const HIT_CSS_PIXELS = 8;
 // WebP kodlayıcısının kenar sınırı
 const WEBP_MAX = 16383;
+// Açılan görselin en büyük eni (tuval sınırı)
+const IMAGE_MAX = 32000;
 const ZOOM_MIN = 0.25;
 const ZOOM_MAX = 4;
 const ZOOM_STEP = 1.25;
@@ -48,7 +50,7 @@ const state = {
     tool: 'rect', color: CaptureSettings.DEFAULTS.editorColor, size: CaptureSettings.DEFAULTS.editorSize,
     base: null, items: [], selected: -1,
     drawing: null, cropRect: null, fillRect: null, hover: null,
-    past: [], future: [], id: null, mode: '', host: '', title: '',
+    past: [], future: [], id: null, mode: '', host: '', address: '', title: '', createdAt: 0,
     // version her değişiklikte artar (otomatik kayıt bununla izlenir); original yakalamanın özgün görüntüsüdür
     version: 0, original: null, editing: -1, zoom: null
 };
@@ -213,12 +215,19 @@ function paintCrop() {
     ctx.restore();
 }
 
-// Dışa aktarılan görüntü: yalnız görüntü ve öğeler (seçim çerçevesi yok)
+// Dışa aktarılan görüntü: yalnız görüntü ve öğeler (seçim çerçevesi yok); açıksa altta adres ve tarih şeridi
 function exportCanvas() {
     const out = document.createElement('canvas');
+    const octx = out.getContext('2d');
+    const time = new Date(state.createdAt).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    const stamp = settings.stamp ? CaptureTools.stampLayout((text, font) => {
+        octx.font = font;
+        return octx.measureText(text).width;
+    }, canvas.width, state.address, time) : null;
     out.width = canvas.width;
-    out.height = canvas.height;
-    drawScene(out.getContext('2d'), state.items);
+    out.height = canvas.height + (stamp ? stamp.height : 0);
+    drawScene(octx, state.items);
+    if (stamp) CaptureTools.paintStamp(octx, canvas.width, canvas.height, stamp);
     return out;
 }
 
@@ -749,9 +758,9 @@ function nudgeSelected(dx, dy) {
     render();
 }
 
-function toBlob(format) {
+function toBlob(format, source) {
     return new Promise((resolve, reject) => {
-        exportCanvas().toBlob(
+        source.toBlob(
             (blob) => (blob ? resolve(blob) : reject(new Error(CaptureI18n.t('imageFailed')))),
             format.mime,
             settings.quality
@@ -776,8 +785,7 @@ function rowCostReader(source) {
 }
 
 // Uzun görüntü A4 sayfalara bölünür; her sayfa ayarlardaki kalitede JPEG'dir
-async function toPdf() {
-    const source = exportCanvas();
+async function toPdf(source) {
     const page = document.createElement('canvas');
     page.width = source.width;
     const pages = [];
@@ -797,7 +805,7 @@ async function toPdf() {
 
 async function copy() {
     try {
-        const blob = await toBlob(FORMATS.png);
+        const blob = await toBlob(FORMATS.png, exportCanvas());
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
         setStatus(CaptureI18n.t('copied'));
     } catch (error) {
@@ -808,12 +816,13 @@ async function copy() {
 // İndirme kimliği geçmiş kaydına yazılır; ayarlardaki "Klasörde göster" dosyayı bununla bulur
 async function download() {
     const format = FORMATS[document.getElementById('format').value];
-    if (format.ext === 'webp' && (canvas.width > WEBP_MAX || canvas.height > WEBP_MAX)) {
-        return setStatus(CaptureI18n.t('webpTooLarge', { px: WEBP_MAX }));
-    }
+    // Çıktı tuvali büyüktür: taban görüntü zaten sığmıyorsa hiç hazırlanmaz; eklenen şerit ayrıca denetlenir
+    const tooLarge = ({ width, height }) => format.ext === 'webp' && (width > WEBP_MAX || height > WEBP_MAX);
+    const source = tooLarge(canvas) ? canvas : exportCanvas();
+    if (tooLarge(source)) return setStatus(CaptureI18n.t('webpTooLarge', { px: WEBP_MAX }));
     const name = CaptureGeometry.fileName(settings.nameTemplate, state.mode || 'capture', new Date(), format.ext,
         { site: state.host, title: state.title });
-    const url = URL.createObjectURL(await (format === FORMATS.pdf ? toPdf() : toBlob(format)));
+    const url = URL.createObjectURL(await (format === FORMATS.pdf ? toPdf(source) : toBlob(format, source)));
     try {
         const downloadId = await chrome.downloads.download({ url, filename: name, conflictAction: 'uniquify' });
         await CaptureStore.update(state.id, { downloadId });
@@ -825,6 +834,65 @@ async function download() {
         URL.revokeObjectURL(url);
     }
 }
+
+const stampButton = document.getElementById('stamp');
+function showStamp() {
+    stampButton.setAttribute('aria-pressed', String(settings.stamp));
+    stampButton.classList.toggle('chip-active', settings.stamp);
+    stampButton.classList.toggle('chip', !settings.stamp);
+}
+
+// Şerit tuvalde değil yalnız çıktıda yer alır; bu, açılınca durum satırında söylenir
+stampButton.addEventListener('click', async () => {
+    settings.stamp = !settings.stamp;
+    showStamp();
+    setStatus(settings.stamp ? CaptureI18n.t('stampHint') : '');
+    await chrome.storage.local.set({ stamp: settings.stamp });
+});
+
+// Dosyadan, panodan ya da sürükleyerek gelen görsel yeni bir kayıt olur ve düzenleyicide açılır
+async function openImage(file) {
+    setStatus('');
+    const bitmap = await createImageBitmap(file).catch(() => null);
+    if (!bitmap) return setStatus(CaptureI18n.t('notImage'));
+    const { width, height } = bitmap;
+    bitmap.close();
+    if (width > IMAGE_MAX || height > CaptureGeometry.maxCanvasHeight(width)) return setStatus(CaptureI18n.t('imageTooLarge'));
+    try {
+        const title = (file.name || '').replace(/\.[^.]+$/, '');
+        const id = await CaptureStore.save(file, { mode: 'import', width, height, truncated: false, url: '', title });
+        const url = chrome.runtime.getURL(`editor/editor.html?id=${id}`);
+        // Açık bir düzenleme varsa yeni görsel ayrı sekmede açılır
+        if (state.base) await chrome.tabs.create({ url });
+        else location.replace(url);
+    } catch (error) {
+        setStatus(CaptureI18n.t('openFailed', { error: error.message }));
+    }
+}
+
+const imageFile = document.getElementById('imageFile');
+document.getElementById('chooseImage').addEventListener('click', () => imageFile.click());
+imageFile.addEventListener('change', () => {
+    const [file] = imageFile.files;
+    // Boşaltılmazsa aynı dosya yeniden seçilince change olayı gelmez
+    imageFile.value = '';
+    if (file) openImage(file);
+});
+document.addEventListener('paste', (event) => {
+    if (event.target instanceof Element && event.target.matches('input, textarea')) return;
+    const file = Array.from(event.clipboardData.files).find((item) => item.type.startsWith('image/'));
+    if (!file) return;
+    event.preventDefault();
+    openImage(file);
+});
+document.addEventListener('dragover', (event) => {
+    if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+});
+document.addEventListener('drop', (event) => {
+    if (!event.dataTransfer.files.length) return;
+    event.preventDefault();
+    openImage(event.dataTransfer.files[0]);
+});
 
 canvas.addEventListener('pointerdown', onPointerDown);
 // Tuvale basmak odağı gövdeye taşır; metin aracında bu, yeni açılan girişi blur ile hemen kapatırdı
@@ -856,6 +924,8 @@ textInput.addEventListener('keydown', (event) => {
 textInput.addEventListener('blur', () => closeTextInput(true));
 
 window.addEventListener('keydown', (event) => {
+    // Görüntü açılmadan kısayolların işi yoktur
+    if (!state.base) return;
     // Yazı alanlarında ve seçim kutusunda harfler araç değiştirmez
     if (event.target === textInput || event.target.matches('input, select')) return;
     const mod = event.ctrlKey || event.metaKey;
@@ -964,15 +1034,23 @@ async function init() {
     const { DEFAULTS } = CaptureSettings;
     settings = await chrome.storage.local.get({
         format: DEFAULTS.format, quality: DEFAULTS.quality, nameTemplate: DEFAULTS.nameTemplate,
-        editorColor: DEFAULTS.editorColor, editorSize: DEFAULTS.editorSize
+        editorColor: DEFAULTS.editorColor, editorSize: DEFAULTS.editorSize, stamp: DEFAULTS.stamp
     });
     document.getElementById('format').value = settings.format in FORMATS ? settings.format : 'png';
     state.color = settings.editorColor;
     state.size = CaptureTools.SIZE_FACTOR[settings.editorSize] ? settings.editorSize : DEFAULTS.editorSize;
     showColor(state.color);
     showSize(state.size);
+    showStamp();
 
-    const id = Number(new URLSearchParams(location.search).get('id'));
+    const query = new URLSearchParams(location.search);
+    if (query.has('open')) {
+        document.title = `CaptureHub | ${CaptureI18n.t('openImage')}`;
+        document.body.classList.add('opening');
+        document.getElementById('opener').hidden = false;
+        return;
+    }
+    const id = Number(query.get('id'));
     state.id = id;
     const blob = await CaptureStore.get(id);
     if (!blob) return setStatus(CaptureI18n.t('notFound'));
@@ -980,6 +1058,8 @@ async function init() {
     state.mode = meta ? meta.mode : '';
     const sourceUrl = meta && meta.url ? meta.url : '';
     state.host = CaptureGeometry.siteName(sourceUrl);
+    state.address = CaptureGeometry.stampAddress(sourceUrl);
+    state.createdAt = meta ? meta.createdAt : Date.now();
     state.title = meta && meta.title ? meta.title : '';
     document.title = `CaptureHub | ${CaptureI18n.t(MODE_KEYS[state.mode] || 'captureTitle')}`;
     // Kaydedilmiş düzenleme varsa kaldığı yerden açılır; özgün görüntü ayrıca tutulur (Orijinale dön)

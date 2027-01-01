@@ -1,9 +1,9 @@
 # Chrome Web Store listing: CaptureHub (Tiếng Việt)
 
-**Name:** CaptureHub
+**Name:** CaptureHub: Chụp màn hình toàn trang & PDF
 
 **Summary (132 characters max):**
-Chụp vùng hiển thị, toàn bộ trang, một vùng hoặc một phần tử, rồi chú thích bằng mũi tên, khung và làm mờ.
+Chụp màn hình toàn bộ trang, một vùng hoặc một phần tử. Chú thích, làm mờ thông tin riêng tư, lưu PNG, JPEG hoặc PDF.
 
 ## Description
 

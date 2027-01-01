@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "CaptureHub"
+    "message": "CaptureHub: Full Page Screenshot & PDF"
   },
   "extDescription": {
-    "message": "Capture the visible area, a full page, a region or an element, then annotate with arrows, boxes and pixelation."
+    "message": "Take a full page screenshot, or capture a region or element. Annotate, pixelate private details, save as PNG, JPEG or PDF."
   },
   "actionTitle": {
     "message": "CaptureHub: take a screenshot"

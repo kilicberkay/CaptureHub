@@ -1,5 +1,5 @@
 // Popup: yakalama modlarını başlatır, son yakalamaları listeler ve tema tercihini saklar.
-const MODE_KEYS = { visible: 'modeVisible', full: 'modeFull', region: 'modeRegion', element: 'modeElement' };
+const MODE_KEYS = { visible: 'modeVisible', full: 'modeFull', region: 'modeRegion', element: 'modeElement', import: 'modeImport' };
 const RECENT_LIMIT = 6;
 
 const themeToggle = document.getElementById('themeToggle');
@@ -20,6 +20,11 @@ document.querySelectorAll('[data-mode]').forEach((button) => {
         // Bölge seçiminde popup kapanmalı ki kullanıcı sayfaya tıklayabilsin; düzenleyici sekmesi de bu noktada açılmış olur
         window.close();
     });
+});
+
+document.getElementById('openImage').addEventListener('click', () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL('editor/editor.html?open=1') });
+    window.close();
 });
 
 // Gecikme seçimi kalıcıdır; seçili düğme aria-pressed ile belirtilir

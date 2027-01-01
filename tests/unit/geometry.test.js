@@ -55,3 +55,12 @@ test('isBackdrop: arkadaki tam ekran katman arka plandır; öndeki ya da yazıl�
     assert.equal(G.isBackdrop(full, '50', false, 1200, 1000), false);
     assert.equal(G.isBackdrop({ width: 1200, height: 80 }, '-1', false, 1200, 1000), false);
 });
+
+test('stampAddress: alan adı ve yol; sorgu, parça ve kullanıcı bilgisi yazılmaz', () => {
+    assert.equal(G.stampAddress('https://user:pw@example.com/a/b?token=1#x'), 'example.com/a/b');
+    assert.equal(G.stampAddress('https://example.com/'), 'example.com');
+    assert.equal(G.stampAddress('https://example.com/%C3%A7ay'), 'example.com/çay');
+    assert.equal(G.stampAddress('https://example.com/%E0%A4%A'), 'example.com/%E0%A4%A');
+    assert.equal(G.stampAddress('file:///home/a.html'), '');
+    assert.equal(G.stampAddress(''), '');
+});

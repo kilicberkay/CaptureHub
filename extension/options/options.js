@@ -4,7 +4,7 @@ const LANGUAGE_NAMES = {
     en: 'English', tr: 'Türkçe', de: 'Deutsch', es: 'Español', fr: 'Français', hi: 'हिन्दी', id: 'Bahasa Indonesia',
     ja: '日本語', pt_BR: 'Português (Brasil)', ru: 'Русский', ar: 'العربية', bn: 'বাংলা', ur: 'اردو', vi: 'Tiếng Việt', zh_CN: '简体中文'
 };
-const MODE_KEYS = { visible: 'modeVisible', full: 'modeFull', region: 'modeRegion', element: 'modeElement' };
+const MODE_KEYS = { visible: 'modeVisible', full: 'modeFull', region: 'modeRegion', element: 'modeElement', import: 'modeImport' };
 // Komut adları arayüz dilinde gösterilir (Chrome'un açıklaması tarayıcı dilindedir); sıra da buradan gelir
 const COMMAND_KEYS = { capture_visible: 'modeVisible', capture_full: 'modeFull', capture_region: 'modeRegion', capture_element: 'modeElement' };
 // Boş bırakılan bağlantı gizlenir

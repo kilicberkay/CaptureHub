@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "CaptureHub"
+    "message": "CaptureHub: captura de pantalla completa y PDF"
   },
   "extDescription": {
-    "message": "Captura el área visible, la página completa, una región o un elemento, y anótala con flechas, recuadros y pixelado."
+    "message": "Captura de pantalla de la página completa, una región o un elemento. Anota, pixela datos privados y guarda en PNG, JPEG o PDF."
   },
   "actionTitle": {
     "message": "CaptureHub: hacer una captura"

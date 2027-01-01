@@ -151,6 +151,9 @@ yakalamasından önce bir menüyü ya da ipucunu açmanız için zaman tanır.
 - Kırpma dahil her değişiklik **geri alınır ve yinelenir** (`Ctrl+Z`, `Ctrl+Shift+Z`).
 - **Metin** sonradan düzenlenebilir: üstüne çift tıklayın ya da Metin aracıyla tıklayın. Shift+Enter yeni satır açar.
 - **Yakınlaştırma** %25–%400: Ctrl+tekerlek, + ve −, 0 sığdırır, 1 %100. Yakınlaştırma düğmesi oranı gösterir.
+- **Adres ve tarih**, kopyalanan ya da indirilen görüntünün altına sayfanın adresini (yalnız site ve yol) ve yakalama
+  tarihini ekler.
+- Araç çubuğu penceresindeki **Görsel aç**, yapıştırılan, sürüklenen ya da seçilen görseli aynı düzenleyicide açar.
 - **Kopyala** (`Ctrl+C`) panoya PNG koyar. **İndir** (`Ctrl+S`) dosya adı şablonunuzla PNG, JPEG, WebP ya da PDF (uzun yakalamalar A4 sayfalara bölünür) kaydeder.
 - **Düzenlemeler otomatik kaydedilir.** Geçmişten açtığınız yakalama bıraktığınız gibi gelir; **Orijinale dön**
   düzenlemeleri kaldırır. Özgün yakalama her zaman saklanır.

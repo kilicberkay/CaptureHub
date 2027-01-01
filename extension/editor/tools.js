@@ -78,13 +78,19 @@ var CaptureTools = (() => {
     }
 
     // Bulanıklaştırma: bölgeyi kaba bir ızgaraya indirip büyütür; piksel bloklu bir gizleme
-    function pixelate(ctx, { x, y, width, height }, refWidth) {
+    // Saydam görselde alttaki ayrıntı görünmesin diye bölge önce silinir; bu yüzden tam piksele ve tuvale sınırlanır.
+    function pixelate(ctx, rect, refWidth) {
+        const x = Math.max(0, Math.floor(rect.x));
+        const y = Math.max(0, Math.floor(rect.y));
+        const width = Math.min(ctx.canvas.width, Math.ceil(rect.x + rect.width)) - x;
+        const height = Math.min(ctx.canvas.height, Math.ceil(rect.y + rect.height)) - y;
         if (width < 1 || height < 1) return;
         const block = Math.max(6, Math.round(refWidth / 80));
         const small = document.createElement('canvas');
         small.width = Math.max(1, Math.round(width / block));
         small.height = Math.max(1, Math.round(height / block));
         small.getContext('2d').drawImage(ctx.canvas, x, y, width, height, 0, 0, small.width, small.height);
+        ctx.clearRect(x, y, width, height);
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(small, 0, 0, small.width, small.height, x, y, width, height);
         ctx.imageSmoothingEnabled = true;
@@ -168,7 +174,52 @@ var CaptureTools = (() => {
         ctx.restore();
     }
 
-    return { SIZE_FACTOR, trimHistory, luminance, isLightColor, strokeFor, fontFor, radiusFor, brushFor, measureText, paintItem, paintSelection };
+    // Görüntünün altındaki adres ve tarih şeridi. measure(text, font): yazının eni. Adres solda, tarih sağdadır; ikisi yan
+    // yana sığmazsa alt alta yazılır. Sığmayan yazı sondan kısaltılır.
+    function stampLayout(measure, width, address, time) {
+        const px = Math.max(12, Math.min(28, Math.round(width / 80)));
+        const font = `${px}px Geist, system-ui, sans-serif`;
+        const pad = Math.round(px * 0.75);
+        const room = Math.max(1, width - pad * 2);
+        const fit = (text) => {
+            if (measure(text, font) <= room) return text;
+            const letters = Array.from(text);
+            const cut = (count) => `${letters.slice(0, count).join('')}…`;
+            let low = 0;
+            let high = letters.length;
+            while (low < high) {
+                const middle = Math.ceil((low + high) / 2);
+                if (measure(cut(middle), font) <= room) low = middle;
+                else high = middle - 1;
+            }
+            return cut(low);
+        };
+        const stacked = Boolean(address) && measure(address, font) + measure(time, font) + pad * 2 > room;
+        const row = Math.round(px * 1.4);
+        const middle = (i) => pad + row * i + row / 2;
+        const lines = address ? [{ text: fit(address), x: pad, y: middle(0), align: 'left' }] : [];
+        lines.push(stacked ? { text: fit(time), x: pad, y: middle(1), align: 'left' } : { text: fit(time), x: width - pad, y: middle(0), align: 'right' });
+        return { font, lines, height: pad * 2 + row * (stacked ? 2 : 1) };
+    }
+
+    function paintStamp(ctx, width, top, layout) {
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, top, width, layout.height);
+        ctx.fillStyle = '#d4d4d8';
+        ctx.fillRect(0, top, width, 1);
+        ctx.fillStyle = '#3f3f46';
+        ctx.font = layout.font;
+        ctx.textBaseline = 'middle';
+        ctx.direction = 'ltr';
+        for (const line of layout.lines) {
+            ctx.textAlign = line.align;
+            ctx.fillText(line.text, line.x, top + line.y);
+        }
+        ctx.restore();
+    }
+
+    return { stampLayout, paintStamp, SIZE_FACTOR, trimHistory, luminance, isLightColor, strokeFor, fontFor, radiusFor, brushFor, measureText, paintItem, paintSelection };
 })();
 
 if (typeof module !== 'undefined') module.exports = CaptureTools;
