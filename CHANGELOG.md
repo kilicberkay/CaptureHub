@@ -12,6 +12,9 @@ All notable changes to CaptureHub are documented here. The format follows
 - Pages that show their content in an embedded frame from the same site are captured in full.
 - Content that fades in when it scrolls into view is no longer captured half transparent.
 
+### Changed
+- The extension name and short description say what CaptureHub does (full page screenshot, PDF) in all 15 languages.
+
 ## [1.4.0] - 2027-01-01
 
 ### Added

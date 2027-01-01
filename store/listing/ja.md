@@ -1,9 +1,9 @@
 # Chrome Web Store listing: CaptureHub (日本語)
 
-**Name:** CaptureHub
+**Name:** CaptureHub: ページ全体のスクリーンショットとPDF
 
 **Summary (132 characters max):**
-表示領域、ページ全体、範囲、要素をキャプチャし、矢印・枠・モザイクで注釈を付けられます。
+ページ全体、範囲、要素のスクリーンショットを撮影。注釈やモザイクを加えて、PNG、JPEG、PDF で保存できます。
 
 ## Description
 

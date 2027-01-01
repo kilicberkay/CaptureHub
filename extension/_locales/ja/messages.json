@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "CaptureHub"
+    "message": "CaptureHub: ページ全体のスクリーンショットとPDF"
   },
   "extDescription": {
-    "message": "表示領域、ページ全体、範囲、要素をキャプチャし、矢印・枠・モザイクで注釈を付けられます。"
+    "message": "ページ全体、範囲、要素のスクリーンショットを撮影。注釈やモザイクを加えて、PNG、JPEG、PDF で保存できます。"
   },
   "actionTitle": {
     "message": "CaptureHub: スクリーンショットを撮る"

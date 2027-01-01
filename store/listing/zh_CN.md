@@ -1,9 +1,9 @@
 # Chrome Web Store listing: CaptureHub (简体中文)
 
-**Name:** CaptureHub
+**Name:** CaptureHub：网页长截图与 PDF
 
 **Summary (132 characters max):**
-截取可见区域、整页、选定区域或元素，然后用箭头、方框和马赛克进行标注。
+网页长截图，也可截取选定区域或单个元素。添加标注，为隐私信息打马赛克，保存为 PNG、JPEG 或 PDF。
 
 ## Description
 

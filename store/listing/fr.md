@@ -1,9 +1,9 @@
 # Chrome Web Store listing: CaptureHub (Français)
 
-**Name:** CaptureHub
+**Name:** CaptureHub : capture d’écran pleine page et PDF
 
 **Summary (132 characters max):**
-Capturez la zone visible, la page entière, une zone ou un élément, puis annotez avec flèches, cadres et pixelisation.
+Capture d’écran de la page entière, d’une zone ou d’un élément. Annotez, pixelisez, enregistrez en PNG, JPEG ou PDF.
 
 ## Description
 

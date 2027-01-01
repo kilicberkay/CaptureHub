@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "CaptureHub"
+    "message": "CaptureHub: Screenshot der ganzen Seite & PDF"
   },
   "extDescription": {
-    "message": "Sichtbaren Bereich, ganze Seite, Bereich oder Element aufnehmen und dann mit Pfeilen, Rahmen und Verpixelung markieren."
+    "message": "Screenshot der ganzen Seite, eines Bereichs oder Elements. Markieren, Privates verpixeln, als PNG, JPEG oder PDF speichern."
   },
   "actionTitle": {
     "message": "CaptureHub: Screenshot aufnehmen"

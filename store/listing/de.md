@@ -1,9 +1,9 @@
 # Chrome Web Store listing: CaptureHub (Deutsch)
 
-**Name:** CaptureHub
+**Name:** CaptureHub: Screenshot der ganzen Seite & PDF
 
 **Summary (132 characters max):**
-Sichtbaren Bereich, ganze Seite, Bereich oder Element aufnehmen und dann mit Pfeilen, Rahmen und Verpixelung markieren.
+Screenshot der ganzen Seite, eines Bereichs oder Elements. Markieren, Privates verpixeln, als PNG, JPEG oder PDF speichern.
 
 ## Description
 

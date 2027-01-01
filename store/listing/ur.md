@@ -1,9 +1,9 @@
 # Chrome Web Store listing: CaptureHub (اردو)
 
-**Name:** CaptureHub
+**Name:** CaptureHub: پورے صفحے کا اسکرین شاٹ اور PDF
 
 **Summary (132 characters max):**
-نظر آنے والا حصہ، پورا صفحہ، کوئی علاقہ یا عنصر کیپچر کریں، پھر تیر، ڈبوں اور دھندلاہٹ سے نشان لگائیں۔
+پورے صفحے، کسی علاقے یا عنصر کا اسکرین شاٹ لیں۔ نشان لگائیں، نجی معلومات دھندلی کریں، PNG، JPEG یا PDF میں محفوظ کریں۔
 
 ## Description
 

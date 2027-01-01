@@ -1,9 +1,9 @@
 # Chrome Web Store listing: CaptureHub (العربية)
 
-**Name:** CaptureHub
+**Name:** CaptureHub: لقطة شاشة للصفحة كاملة وPDF
 
 **Summary (132 characters max):**
-التقط المنطقة المرئية أو الصفحة كاملة أو منطقة أو عنصرًا، ثم علّق عليها بالأسهم والمربعات والتمويه.
+التقط لقطة شاشة للصفحة كاملة أو لمنطقة أو عنصر. أضف التعليقات وموّه البيانات الخاصة واحفظ بصيغة PNG أو JPEG أو PDF.
 
 ## Description
 

@@ -1,9 +1,9 @@
 # Chrome Web Store ilanı: CaptureHub (Türkçe)
 
-**Ad:** CaptureHub
+**Ad:** CaptureHub: Tam Sayfa Ekran Görüntüsü ve PDF
 
 **Özet (en fazla 132 karakter):**
-Görünür alanı, tam sayfayı, bir bölgeyi veya öğeyi yakalayın; ok, kutu ve bulanıklaştırma ile işaretleyin.
+Tam sayfa, bölge veya öğe ekran görüntüsü alın. İşaretleyin, özel bilgileri bulanıklaştırın, PNG, JPEG veya PDF kaydedin.
 
 **Kategori:** Üretkenlik
 

@@ -1,9 +1,9 @@
 # Chrome Web Store listing: CaptureHub (Português do Brasil)
 
-**Name:** CaptureHub
+**Name:** CaptureHub: captura de tela da página inteira e PDF
 
 **Summary (132 characters max):**
-Capture a área visível, a página inteira, uma região ou um elemento e anote com setas, caixas e pixelização.
+Captura de tela da página inteira, de uma região ou elemento. Anote, pixelize dados privados e salve em PNG, JPEG ou PDF.
 
 ## Description
 

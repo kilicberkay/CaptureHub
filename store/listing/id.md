@@ -1,9 +1,9 @@
 # Chrome Web Store listing: CaptureHub (Bahasa Indonesia)
 
-**Name:** CaptureHub
+**Name:** CaptureHub: Screenshot Halaman Penuh & PDF
 
 **Summary (132 characters max):**
-Tangkap area terlihat, seluruh halaman, area tertentu, atau elemen, lalu beri anotasi dengan panah, kotak, dan pikselasi.
+Screenshot seluruh halaman, area, atau elemen. Beri anotasi, samarkan data pribadi, simpan sebagai PNG, JPEG, atau PDF.
 
 ## Description
 

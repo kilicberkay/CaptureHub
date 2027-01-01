@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "CaptureHub"
+    "message": "CaptureHub: captura de tela da página inteira e PDF"
   },
   "extDescription": {
-    "message": "Capture a área visível, a página inteira, uma região ou um elemento e anote com setas, caixas e pixelização."
+    "message": "Captura de tela da página inteira, de uma região ou elemento. Anote, pixelize dados privados e salve em PNG, JPEG ou PDF."
   },
   "actionTitle": {
     "message": "CaptureHub: tirar uma captura de tela"

@@ -1,9 +1,9 @@
 # Chrome Web Store listing: CaptureHub (Español)
 
-**Name:** CaptureHub
+**Name:** CaptureHub: captura de pantalla completa y PDF
 
 **Summary (132 characters max):**
-Captura el área visible, la página completa, una región o un elemento, y anótala con flechas, recuadros y pixelado.
+Captura de pantalla de la página completa, una región o un elemento. Anota, pixela datos privados y guarda en PNG, JPEG o PDF.
 
 ## Description
 
