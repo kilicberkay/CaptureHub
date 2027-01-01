@@ -80,6 +80,43 @@ describe('CaptureHub sayfa düzenleri', { skip: SKIP, timeout: 300000 }, () => {
         assert.deepEqual((await full('layouts.html?case=slight')).runs.slice(0, 6), bandsFrom(0));
     });
 
+    it('bölüme yapışan kaydırma: içerik tam, sayfanın kendi ayarı geri gelir', async () => {
+        assert.deepEqual((await full('layouts.html?case=snap')).runs, bandsFrom(0));
+        const page = await open('layouts.html?case=snap');
+        await env.swEval('runCapture("full")');
+        assert.equal(await page.eval('document.documentElement.style.scrollSnapType'), '');
+        await page.close();
+    });
+
+    it('tam ekran sabit arka plan her dilimde görünür', async () => {
+        assert.deepEqual((await full('layouts.html?case=backdrop')).runs, [[0, 3000, '123456']]);
+    });
+
+    it('açık iletişim kutusu sayfa başında bir kez görünür', async () => {
+        // Ortada, kısa sayfada (dilimler üst üste biner), altta ve tam ekran (null: görünüm yüksekliği)
+        for (const [name, height] of [['modal', 300], ['modalShort', 300], ['modalBottom', 100], ['modalFull', null]]) {
+            const { runs } = await full(`layouts.html?case=${name}`);
+            const shown = runs.filter((run) => run[2] === '123456');
+            assert.equal(shown.length, 1, name);
+            const drawn = shown[0][1] - shown[0][0];
+            if (height) assert.equal(drawn, height, name);
+            else assert.ok(shown[0][0] === 0 && drawn < 1000, `${name}: ${drawn}`);
+        }
+    });
+
+    it('kesirli yakınlaştırma: dilimler arasında ve sonda boş satır kalmaz', async () => {
+        for (const zoom of [1.1, 1.25]) {
+            const page = await open('layouts.html?case=smooth');
+            const tab = await env.swEval(`activeTab().then((tab) => chrome.tabs.setZoom(tab.id, ${zoom}).then(() => tab.id))`);
+            await wait(400);
+            const { id } = await env.swEval('runCapture("full")');
+            const runs = await column(id, 600);
+            await env.swEval(`chrome.tabs.setZoom(${tab}, 1)`);
+            assert.deepEqual(runs.map((run) => run[2]), COLORS, `yakınlaştırma ${zoom}`);
+            await page.close();
+        }
+    });
+
     it('kaydırınca uzayan sayfa: eklenen içerik de alınır', async () => {
         const { runs } = await full('layouts.html?case=grow');
         assert.deepEqual(runs.slice(0, 7), [...bandsFrom(0), [3000, 4000, 'abcdef']]);

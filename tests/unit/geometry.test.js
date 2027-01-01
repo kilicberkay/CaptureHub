@@ -41,3 +41,17 @@ test('foldText: Türkçe İ, I ve ı ile i aynı sayılır', () => {
     assert.ok(G.foldText('İstanbul Gezisi').includes(G.foldText('istanbul')));
     assert.ok(G.foldText('ISPARTA').includes(G.foldText('ısparta')));
 });
+
+test('planRange: örtüşme verilince komşu dilimler o kadar üst üste gelir', () => {
+    assert.deepEqual(G.planRange(0, 2500, 1000, 2500, 2), [0, 998, 1500]);
+    assert.deepEqual(G.planRange(0, 900, 1000, 900, 2), [0]);
+});
+
+test('isBackdrop: arkadaki tam ekran katman arka plandır; öndeki ya da yazılı örtü değildir', () => {
+    const full = { width: 1185, height: 1000 };
+    assert.equal(G.isBackdrop(full, '-1', true, 1200, 1000), true);
+    assert.equal(G.isBackdrop(full, 'auto', false, 1200, 1000), true);
+    assert.equal(G.isBackdrop(full, 'auto', true, 1200, 1000), false);
+    assert.equal(G.isBackdrop(full, '50', false, 1200, 1000), false);
+    assert.equal(G.isBackdrop({ width: 1200, height: 80 }, '-1', false, 1200, 1000), false);
+});

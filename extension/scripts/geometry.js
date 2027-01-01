@@ -25,11 +25,11 @@ var CaptureGeometry = (() => {
     }
 
     // Sayfanın [top, top + height) aralığını kaplayan kaydırma ofsetleri (görünümden uzun öğe ve bölge için).
-    // Son ofset sayfa sonunu aşmaz; aralık sayfadan taşarsa kırpılır.
-    function planRange(top, height, viewport, pageHeight) {
+    // Son ofset sayfa sonunu aşmaz; aralık sayfadan taşarsa kırpılır. overlap: komşu dilimlerin örtüşmesi.
+    function planRange(top, height, viewport, pageHeight, overlap = 0) {
         const last = Math.max(0, Math.min(top + height, pageHeight) - viewport);
         const offsets = [];
-        for (let y = Math.max(0, Math.min(top, last)); y < last; y += viewport) offsets.push(y);
+        for (let y = Math.max(0, Math.min(top, last)); y < last; y += Math.max(1, viewport - overlap)) offsets.push(y);
         offsets.push(last);
         return offsets;
     }
@@ -48,6 +48,14 @@ var CaptureGeometry = (() => {
         if (centerY < viewportHeight * 0.3) return first;
         if (centerY > viewportHeight * 0.7) return last;
         return false;
+    }
+
+    // Sayfanın arkasında duran tam ekran sabit katman (renk, görsel, tuval) her dilimde görünmelidir. Yazı içeren ya da
+    // öne alınmış (z-index > 0) tam ekran katman arka plan değil, örtüdür.
+    function isBackdrop(rect, zIndex, hasText, viewportWidth, viewportHeight) {
+        if (rect.width < viewportWidth * 0.9 || rect.height < viewportHeight * 0.9) return false;
+        const z = Number(zIndex) || 0;
+        return z < 0 || (z === 0 && !hasText);
     }
 
     // Belgedeki tüm öğeler, açık shadow root'ların içi dahil
@@ -231,7 +239,7 @@ var CaptureGeometry = (() => {
     }
 
     return {
-        normalizeRect, clampRect, scaleRect, planRange, maxCanvasHeight, fixedShown, deepElements, elementAt, scrollerOf, overrideStyle,
+        normalizeRect, clampRect, scaleRect, planRange, maxCanvasHeight, fixedShown, isBackdrop, deepElements, elementAt, scrollerOf, overrideStyle,
         itemBounds, hitItem, handlesOf, translateItem, moveHandle, rotateItem, scaleItem, nextNumber, fileName, siteName, foldText, dimensions
     };
 })();

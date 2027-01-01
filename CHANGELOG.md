@@ -3,6 +3,14 @@
 All notable changes to CaptureHub are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.1] - 2027-01-01
+
+### Fixed
+- Full page capture at browser zoom or display scales such as 110% and 125% no longer leaves thin transparent lines where two screens are joined, or at the bottom.
+- Pages with scroll snapping are captured in full; before, parts of the image could be empty.
+- A full-screen fixed background stays visible in a full page capture instead of turning white.
+- An open dialog appears once, at the top of a full page capture; before, only its dimming was visible.
+
 ## [1.3.0] - 2026-12-27
 
 ### Fixed
