@@ -37,5 +37,11 @@
   },
   "captureFailed": {
     "message": "Tangkapan gagal dimulai."
+  },
+  "cmdRepeat": {
+    "message": "Tangkap lagi area terakhir"
+  },
+  "errNoRegion": {
+    "message": "Tidak ada area sebelumnya untuk diulang di halaman ini. Pilih area dahulu."
   }
 }

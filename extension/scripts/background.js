@@ -287,6 +287,44 @@ function restorePage() {
     delete window.__capturehub;
 }
 
+// Sayfada çalışır: görünümdeki hassas bilgilerin dikdörtgenleri (görünüm koordinatı) ve türü; metnin kendisi döndürülmez.
+function findSensitive() {
+    const state = window.__capturehub;
+    const frame = state && state.frame;
+    const found = [];
+    const add = (kind, rect, dx, dy) => {
+        const x = rect.x + dx;
+        const y = rect.y + dy;
+        if (rect.width < 2 || rect.height < 2 || x + rect.width <= 0 || y + rect.height <= 0 || x >= window.innerWidth || y >= window.innerHeight) return;
+        found.push({ kind, x: x - 2, y: y - 2, width: rect.width + 4, height: rect.height + 4 });
+    };
+    for (const doc of [document, ...(frame ? [frame.contentDocument] : [])]) {
+        const [dx, dy] = doc === document ? [0, 0] : [state.offset.x, state.offset.y];
+        for (const el of CaptureGeometry.deepElements(doc)) {
+            if (['script', 'style', 'noscript', 'template'].includes(el.localName)) continue;
+            const visible = () => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+            if (['input', 'textarea'].includes(el.localName)) {
+                const [match] = el.type === 'password' ? [] : CaptureSensitive.find(el.value);
+                if (match && visible()) add(match.kind, el.getBoundingClientRect(), dx, dy);
+                continue;
+            }
+            for (const node of el.childNodes) {
+                if (node.nodeType !== Node.TEXT_NODE || !/@|\d{2}/.test(node.data)) continue;
+                const matches = CaptureSensitive.find(node.data);
+                if (!matches.length || !visible()) continue;
+                for (const { kind, start, end } of matches) {
+                    const range = doc.createRange();
+                    range.setStart(node, start);
+                    range.setEnd(node, end);
+                    for (const rect of range.getClientRects()) add(kind, rect, dx, dy);
+                }
+            }
+        }
+    }
+    // Aşırı uzun listelerde kayıt şişmesin
+    return found.slice(0, 300);
+}
+
 // Sayfada çalışır: tamamlanmamış görsellerin yüklenmesini (ya da hata vermesini) en fazla timeout kadar bekler
 function waitForImages(timeout) {
     const { frame } = window.__capturehub;
@@ -335,7 +373,7 @@ async function preloadPage(target, page, from, end) {
 // Aralık alınamıyorsa (kapsayıcı seçilmemiş ya da görünümden yüksek) yalnız inContainer döner.
 async function captureFullPage(tab, range = null, selected = false) {
     const target = { tabId: tab.id };
-    await chrome.scripting.executeScript({ target, files: ['scripts/geometry.js'] });
+    await chrome.scripting.executeScript({ target, files: ['scripts/geometry.js', 'scripts/sensitive.js'] });
     const [{ result: page }] = await chrome.scripting.executeScript({ target, func: measurePage, args: [selected, !range ? 'page' : range.width ? 'element' : '', !range] });
     // Yatay taşan içerikte alınacak sütunlar; uzaktaki geniş öğede tuval öğenin sol kenarından başlar
     const wide = page.contentWidth > page.clip.width;
@@ -376,7 +414,8 @@ async function captureFullPage(tab, range = null, selected = false) {
             await sleep(HIDE_WAIT_MS);
             // Biten bir geçiş sayfayı kaydırmış olabilir: dilimin yeri, yakalamadan hemen önceki konumdur
             const [{ result: scrolled }] = await chrome.scripting.executeScript({ target, func: scrollPageTo, args: [null, x] });
-            slices.push({ x: scrolled.x, y: scrolled.y, dialogs, blob: await captureVisible(tab.id) });
+            const [{ result: found }] = await chrome.scripting.executeScript({ target, func: findSensitive });
+            slices.push({ x: scrolled.x, y: scrolled.y, dialogs, found, blob: await captureVisible(tab.id) });
             setBadge(`${slices.length}/${steps.length}`);
         }
     } finally {
@@ -449,7 +488,85 @@ async function stitch(slices, page, top, height, span) {
         }
     }
     first.close();
-    return { canvas, scale, inContainer: false, truncated: fullHeight > maxHeight };
+
+    // Bulgular, parçalarıyla aynı yere taşınır: kayan alan, üst/alt çubuk ya da yan sütun. Örtüşen dilimlerde bir kez sayılır.
+    const found = [];
+    slices.forEach((slice, i) => {
+        for (const item of slice.found || []) {
+            const box = CaptureGeometry.scaleRect(item, scale);
+            const middleX = box.x + box.width / 2;
+            const middleY = box.y + box.height / 2;
+            let x = left + box.x - crop.x;
+            let y = above + box.y - crop.y;
+            if (middleX < left || middleX >= rightX) {
+                if (i > 0) continue;
+                [x, y] = [middleX < left ? box.x : left + contentWidth + box.x - rightX, box.y];
+            } else if (middleY < above) {
+                if (i > 0) continue;
+                y = box.y;
+            } else if (middleY >= belowY && below > 0) {
+                if (i < slices.length - 1) continue;
+                y = above + contentHeight + box.y - belowY;
+            } else {
+                x += px(slice.x - span.left);
+                y += px(slice.y - top);
+            }
+            if (!found.some((f) => f.kind === item.kind && Math.abs(f.x - x) < 4 * scale && Math.abs(f.y - y) < 4 * scale)) {
+                found.push({ kind: item.kind, x, y, width: box.width, height: box.height });
+            }
+        }
+    });
+    return { canvas, scale, found: cropFound(found, { x: 0, y: 0, width: canvas.width, height: canvas.height }), inContainer: false, truncated: fullHeight > maxHeight };
+}
+
+// Görüntü pikselindeki bulguları kırpılan alana taşır; alanın dışında kalanlar atılır
+function cropFound(found, crop) {
+    return found.map((f) => {
+        const x = Math.max(f.x, crop.x);
+        const y = Math.max(f.y, crop.y);
+        return {
+            kind: f.kind, x: x - crop.x, y: y - crop.y,
+            width: Math.min(f.x + f.width, crop.x + crop.width) - x, height: Math.min(f.y + f.height, crop.y + crop.height) - y
+        };
+    }).filter((f) => f.width > 1 && f.height > 1);
+}
+
+// Sayfaya erişilemezse (ör. tarayıcının PDF görüntüleyicisi) yakalama bulgusuz sürer
+async function visibleFindings(tabId) {
+    const target = { tabId };
+    try {
+        await chrome.scripting.executeScript({ target, files: ['scripts/geometry.js', 'scripts/sensitive.js'] });
+        const [{ result }] = await chrome.scripting.executeScript({ target, func: findSensitive });
+        return result || [];
+    } catch {
+        return [];
+    }
+}
+
+// Görünen alan ve içindeki hassas bilgilerin görüntüdeki yerleri
+async function captureWithFindings(tabId) {
+    const rects = await visibleFindings(tabId);
+    const blob = await captureVisible(tabId);
+    const bitmap = await createImageBitmap(blob);
+    const { innerWidth } = (await pageView(tabId).catch(() => null)) || { innerWidth: bitmap.width };
+    const scale = bitmap.width / innerWidth;
+    const found = cropFound(rects.map((f) => ({ kind: f.kind, ...CaptureGeometry.scaleRect(f, scale) })), { x: 0, y: 0, width: bitmap.width, height: bitmap.height });
+    return { blob, bitmap, found };
+}
+
+// Sekmedeki sayfanın kaydırma konumu ve ölçüleri
+async function pageView(tabId) {
+    const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId },
+        func: () => {
+            const root = document.scrollingElement || document.documentElement;
+            return {
+                innerWidth: window.innerWidth, innerHeight: window.innerHeight, scrollX: window.scrollX, scrollY: window.scrollY,
+                pageWidth: Math.max(window.innerWidth, root.scrollWidth), pageHeight: Math.max(window.innerHeight, root.scrollHeight)
+            };
+        }
+    });
+    return result;
 }
 
 async function canvasBlob(canvas) {
@@ -467,11 +584,11 @@ async function startSelection(tab, mode) {
 }
 
 // Kaynak görüntüden CSS pikselindeki dikdörtgeni kırpar (görüntü cihaz pikseli olduğu için ölçek uygulanır)
-async function cropTo(source, rect, scale) {
+async function cropTo(source, found, rect, scale) {
     const crop = CaptureGeometry.clampRect(CaptureGeometry.scaleRect(rect, scale), source.width, source.height);
     const canvas = new OffscreenCanvas(Math.max(1, crop.width), Math.max(1, crop.height));
     canvas.getContext('2d').drawImage(source, crop.x, crop.y, crop.width, crop.height, 0, 0, crop.width, crop.height);
-    return canvas.convertToBlob({ type: 'image/png' });
+    return { blob: await canvas.convertToBlob({ type: 'image/png' }), found: cropFound(found, crop) };
 }
 
 // Seçim sayfa koordinatındadır (rect) ve seçim anındaki kaydırma (scroll) ile gelir. Görünüme sığıyorsa görünen alandan
@@ -481,34 +598,36 @@ async function cropTo(source, rect, scale) {
 async function finishRegion(sender, { mode, rect, container, wide, scroll, viewport }) {
     const inView = { x: rect.x - scroll.x, y: rect.y - scroll.y, width: rect.width, height: rect.height };
     const fits = inView.y >= 0 && inView.y + inView.height <= viewport.height + 1;
-    let blob;
+    let result;
     let truncated = false;
-    if (fits && !container && !wide) {
-        const bitmap = await createImageBitmap(await captureVisible(sender.tab.id));
-        blob = await cropTo(bitmap, inView, bitmap.width / viewport.width);
+    const cropVisible = async () => {
+        const { bitmap, found } = await captureWithFindings(sender.tab.id);
+        const cropped = await cropTo(bitmap, found, inView, bitmap.width / viewport.width);
         bitmap.close();
+        return cropped;
+    };
+    if (fits && !container && !wide) {
+        result = await cropVisible();
     } else {
         const strip = await captureFullPage(sender.tab, {
             top: (container || rect).y, height: rect.height, ...(wide ? { left: (container || rect).x, width: rect.width } : {})
         }, Boolean(container));
         // Aralık yakalanamadıysa görünen kısım kırpılır
         if (strip.inContainer) {
-            const bitmap = await createImageBitmap(await captureVisible(sender.tab.id));
-            blob = await cropTo(bitmap, inView, bitmap.width / viewport.width);
-            bitmap.close();
+            result = await cropVisible();
         } else {
-            blob = await cropTo(strip.canvas, { x: (container || rect).x - strip.originX, y: 0, width: rect.width, height: strip.canvas.height / strip.scale }, strip.scale);
+            result = await cropTo(strip.canvas, strip.found, { x: (container || rect).x - strip.originX, y: 0, width: rect.width, height: strip.canvas.height / strip.scale }, strip.scale);
             truncated = strip.truncated;
         }
     }
-    const id = await openEditor(blob, mode, truncated, sender.tab);
+    const id = await openEditor(result.blob, mode, truncated, sender.tab, result.found);
     return { status: 'opened', id };
 }
 
 // Kaynak sayfanın adresi ve başlığı yalnız yerel geçmişte, yakalamaları ayırt etmek için saklanır
-async function openEditor(blob, mode, truncated, tab) {
+async function openEditor(blob, mode, truncated, tab, found = []) {
     const bitmap = await createImageBitmap(blob);
-    const meta = { mode, width: bitmap.width, height: bitmap.height, truncated, url: tab.url || '', title: tab.title || '' };
+    const meta = { mode, width: bitmap.width, height: bitmap.height, truncated, url: tab.url || '', title: tab.title || '', found };
     // Gizli penceredeki yakalama geçmişe girmez, adresi yazılmaz ve düzenleyici sekmesi kapanınca silinir
     if (tab.incognito) Object.assign(meta, { url: '', title: '', private: true });
     bitmap.close();
@@ -549,7 +668,29 @@ function exclusive(work) {
     return mine;
 }
 
+// Son seçilen bölge (sayfa koordinatı); kayan alanda büyütülen seçimin yalnız ekrandaki kısmı saklanır
+async function rememberRegion({ mode, rect, container, scroll, viewport }) {
+    if (mode !== 'region') return;
+    const shown = CaptureGeometry.clampRect({ x: rect.x - scroll.x, y: rect.y - scroll.y, width: rect.width, height: rect.height }, viewport.width, viewport.height);
+    const region = container ? { ...shown, x: shown.x + scroll.x, y: shown.y + scroll.y } : rect;
+    await chrome.storage.local.set({ lastRegion: { x: region.x, y: region.y, width: region.width, height: region.height } });
+}
+
+// Son bölgenin aynısı, seçim yapılmadan; sayfa o bölgeyi içermiyorsa önce seçim istenir
+async function repeatRegion(tab) {
+    const { lastRegion } = await chrome.storage.local.get('lastRegion');
+    if (!lastRegion) throw new Error('errNoRegion');
+    const view = await pageView(tab.id);
+    const rect = CaptureGeometry.clampRect(lastRegion, view.pageWidth, view.pageHeight);
+    if (rect.width < 4 || rect.height < 4) throw new Error('errNoRegion');
+    return finishRegion({ tab }, {
+        mode: 'region', rect, container: null, wide: false,
+        scroll: { x: view.scrollX, y: view.scrollY }, viewport: { width: view.innerWidth, height: view.innerHeight }
+    });
+}
+
 async function finishSelection(sender, message) {
+    await rememberRegion(message);
     while (running) await running.catch(() => {});
     return exclusive(() => finishRegion(sender, message));
 }
@@ -565,14 +706,17 @@ async function startCapture(mode) {
         await startSelection(tab, mode);
         return { status: 'selecting' };
     }
+    if (mode === 'repeat') return repeatRegion(tab);
     const { delay } = await chrome.storage.local.get({ delay: CaptureSettings.DEFAULTS.delay });
     if (delay > 0) await countdown(delay);
     if ((await activeTab()).id !== tab.id) throw new Error('errTabChanged');
     if (mode === 'full') {
         const result = await captureFullPage(tab);
-        return { status: 'opened', id: await openEditor(await canvasBlob(result.canvas), mode, result.truncated, tab) };
+        return { status: 'opened', id: await openEditor(await canvasBlob(result.canvas), mode, result.truncated, tab, result.found) };
     }
-    return { status: 'opened', id: await openEditor(await captureVisible(tab.id), mode, false, tab) };
+    const { blob, bitmap, found } = await captureWithFindings(tab.id);
+    bitmap.close();
+    return { status: 'opened', id: await openEditor(blob, mode, false, tab, found) };
 }
 
 // Hatanın çeviri anahtarı: Chrome'un İngilizce teknik iletileri kullanıcıya gösterilmez
@@ -608,7 +752,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
 });
 
-const COMMAND_MODES = { capture_visible: 'visible', capture_full: 'full', capture_region: 'region', capture_element: 'element' };
+const COMMAND_MODES = { capture_visible: 'visible', capture_full: 'full', capture_region: 'region', capture_element: 'element', capture_repeat: 'repeat' };
 
 chrome.commands.onCommand.addListener((command) => {
     if (COMMAND_MODES[command]) runCapture(COMMAND_MODES[command]).catch(reportFailure);

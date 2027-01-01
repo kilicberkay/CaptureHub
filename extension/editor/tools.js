@@ -219,7 +219,53 @@ var CaptureTools = (() => {
         ctx.restore();
     }
 
-    return { stampLayout, paintStamp, SIZE_FACTOR, trimHistory, luminance, isLightColor, strokeFor, fontFor, radiusFor, brushFor, measureText, paintItem, paintSelection };
+    // Çerçeve arka planları: köşegen geçişin iki ucu
+    const FRAME_COLORS = {
+        white: ['#ffffff', '#ffffff'], slate: ['#334155', '#0f172a'], rose: ['#fda4af', '#db2777'],
+        sunset: ['#fbbf24', '#ef4444'], ocean: ['#38bdf8', '#4f46e5'], forest: ['#a3e635', '#059669']
+    };
+    const FRAME_PADDING = { s: 0.04, m: 0.08, l: 0.14 };
+    const CANVAS_EDGE = 32767;
+    const CANVAS_AREA = 260000000;
+
+    // Boşluk kısa kenarla orantılıdır; uzun sayfada eni aşmasın. Tuval sınırını aşan çerçeve için null.
+    function frameLayout(width, height, padding) {
+        const pad = Math.max(12, Math.round(Math.min(width, height) * FRAME_PADDING[padding]));
+        const total = { pad, radius: Math.round(pad * 0.25), width: width + pad * 2, height: height + pad * 2 };
+        const fits = total.width <= CANVAS_EDGE && total.height <= CANVAS_EDGE && total.width * total.height <= CANVAS_AREA;
+        return fits ? total : null;
+    }
+
+    function paintFrame(ctx, image, layout, name) {
+        const { pad, radius, width, height } = layout;
+        const fill = ctx.createLinearGradient(0, 0, width, height);
+        FRAME_COLORS[name].forEach((color, i) => fill.addColorStop(i, color));
+        ctx.fillStyle = fill;
+        ctx.fillRect(0, 0, width, height);
+        const box = new Path2D();
+        box.roundRect(pad, pad, image.width, image.height, radius);
+        ctx.save();
+        ctx.shadowColor = 'rgba(9, 9, 11, 0.35)';
+        ctx.shadowBlur = pad * 0.5;
+        ctx.shadowOffsetY = pad * 0.15;
+        ctx.fillStyle = '#ffffff';
+        ctx.fill(box);
+        ctx.restore();
+        ctx.save();
+        ctx.clip(box);
+        ctx.drawImage(image, pad, pad);
+        ctx.restore();
+    }
+
+    // Bir bulanık işaretin tamamen örttüğü bulgular çıkarılır
+    function uncovered(findings, items) {
+        const boxes = items.filter((item) => item.type === 'blur')
+            .map((i) => [Math.min(i.x1, i.x2), Math.min(i.y1, i.y2), Math.max(i.x1, i.x2), Math.max(i.y1, i.y2)]);
+        return findings.filter((f) => !boxes.some(([x1, y1, x2, y2]) => x1 <= Math.min(f.x1, f.x2) && y1 <= Math.min(f.y1, f.y2)
+            && x2 >= Math.max(f.x1, f.x2) && y2 >= Math.max(f.y1, f.y2)));
+    }
+
+    return { FRAME_COLORS, frameLayout, paintFrame, uncovered, stampLayout, paintStamp, SIZE_FACTOR, trimHistory, luminance, isLightColor, strokeFor, fontFor, radiusFor, brushFor, measureText, paintItem, paintSelection };
 })();
 
 if (typeof module !== 'undefined') module.exports = CaptureTools;

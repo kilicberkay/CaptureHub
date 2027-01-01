@@ -581,6 +581,28 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
         await editor.close();
     });
 
+    it('düzenleyici: paylaşım çerçevesi çıktıya arka plan ve boşluk ekler, köşeler yuvarlanır', async () => {
+        const meta = await latest();
+        const editor = await openEditor(meta.id);
+        await editor.eval('document.getElementById("frameOpen").click()');
+        await editor.eval('document.querySelector("[data-frame=ocean]").click()');
+        await editor.eval('document.querySelector("[data-padding=l]").click()');
+        const out = await editor.eval(`(() => {
+            const c = exportCanvas();
+            const at = (x, y) => Array.from(c.getContext('2d').getImageData(x, y, 1, 1).data);
+            const pad = (c.width - canvas.width) / 2;
+            return { width: c.width, height: c.height, pad, corner: at(2, 2), inner: at(pad, pad), middle: at(pad + 50, pad + 300) };
+        })()`);
+        assert.ok(out.pad > 20);
+        assert.equal(out.height, meta.height + out.pad * 2);
+        assert.equal(out.corner[3], 255, 'arka plan opak');
+        assert.deepEqual(out.middle.slice(0, 3), await pixelAt(editor, 50, 300));
+        assert.notDeepEqual(out.inner.slice(0, 3), await pixelAt(editor, 0, 0), 'köşe yuvarlak');
+        assert.deepEqual(await env.swEval("chrome.storage.local.get(['frame', 'framePadding'])"), { frame: 'ocean', framePadding: 'l' });
+        await env.swEval("chrome.storage.local.remove(['frame', 'framePadding'])");
+        await editor.close();
+    });
+
     it('görsel aç: seçilen ya da yapıştırılan görsel geçmişe girer ve düzenlenir; görsel olmayan dosya reddedilir', async () => {
         const before = await count();
         const opener = await env.openExtensionPage('editor/editor.html?open=1');
@@ -680,7 +702,7 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
 
     it('popup: dört yakalama modu ve gecikme seçimi var', async () => {
         const popup = await env.openExtensionPage('popup/popup.html');
-        await popup.waitFor('document.querySelectorAll("[data-mode]").length === 4', 5000);
+        await popup.waitFor('document.querySelectorAll("[data-mode]").length === 5', 5000);
         assert.equal(await popup.eval('document.querySelectorAll("[data-delay]").length'), 4);
         await popup.close();
     });
@@ -702,13 +724,13 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
         await options.close();
     });
 
-    it('ayarlar: kısayollar listesi dört komutu Alt+Shift atamalarıyla gösterir', async () => {
+    it('ayarlar: kısayollar listesi dört Alt+Shift atamasını ve kısayolsuz son bölge komutunu gösterir', async () => {
         const options = await env.openExtensionPage('options/options.html#shortcuts');
-        await options.waitFor('document.querySelectorAll("#shortcutList dt").length === 4', 5000);
+        await options.waitFor('document.querySelectorAll("#shortcutList dt").length === 5', 5000);
         const keys = await options.eval('Array.from(document.querySelectorAll("#shortcutList kbd")).map((k) => k.textContent)');
         assert.deepEqual(keys, ['Alt+Shift+V', 'Alt+Shift+F', 'Alt+Shift+S', 'Alt+Shift+E']);
         const names = await options.eval('Array.from(document.querySelectorAll("#shortcutList dt")).map((d) => d.textContent)');
-        assert.deepEqual(names, ['Visible area', 'Full page', 'Select region', 'Select element']);
+        assert.deepEqual(names, ['Visible area', 'Full page', 'Select region', 'Select element', 'Repeat last region']);
         await options.close();
     });
 

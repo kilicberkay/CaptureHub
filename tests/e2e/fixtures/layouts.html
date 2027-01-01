@@ -53,6 +53,10 @@
                 <div id="box" style="flex:1;overflow:auto"><div id="wide" style="width:2000px">${bands}</div></div></div>`,
             // Yalnız yatay kayan alan (geniş tablo)
             table: () => `<div style="height:200px"></div><div id="box" style="width:600px;overflow-x:auto"><div style="width:1500px;height:200px;background:linear-gradient(to right,#ff0000 750px,#0000ff 750px)"></div></div>${bands}`,
+            // Sabit başlıkta e-posta, akışta telefon ve kart, form alanında e-posta; gizli öğedeki sayılmaz
+            personal: () => `<div class="bar" style="position:fixed;color:#fff">top@example.com</div><div style="height:900px"></div>
+                <p id="phone" style="margin:0;font:20px monospace">+90 532 123 45 67</p><div style="height:900px"></div>
+                <p style="margin:0;font:20px monospace">4111 1111 1111 1111</p><input value="form@example.com"><p hidden>gizli@example.com</p><div style="height:300px"></div>`,
             frame: () => '<iframe src="layouts.html?case=framed" style="position:fixed;inset:0;width:100%;height:100%;border:0"></iframe>',
             framed: () => `<div class="bar" style="position:fixed"></div>${bands}`,
             // Görünüme her girişte 800 ms'de beliren bölümler

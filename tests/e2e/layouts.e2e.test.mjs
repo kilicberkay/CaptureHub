@@ -275,6 +275,67 @@ describe('CaptureHub sayfa düzenleri', { skip: SKIP, timeout: 300000 }, () => {
         }
     });
 
+    it('hassas bilgiler: tam sayfada yerleri bulunur, metinleri saklanmaz; düzenleyicide onayla pikselleşir', async () => {
+        const page = await open('layouts.html?case=personal');
+        const { id } = await env.swEval('runCapture("full")');
+        const meta = await env.swEval(`CaptureStore.getMeta(${id})`);
+        assert.deepEqual(meta.found.map((f) => f.kind).sort(), ['card', 'email', 'email', 'phone']);
+        assert.ok(!JSON.stringify(meta.found).includes('example'));
+        const phone = meta.found.find((f) => f.kind === 'phone');
+        assert.ok(Math.abs(phone.y - 900) < 6 && phone.x < 3 && phone.width > 150, JSON.stringify(phone));
+        assert.ok(meta.found.some((f) => f.y < 60), 'sabit başlıktaki');
+        const editor = await env.openExtensionPage(`editor/editor.html?id=${id}`);
+        await editor.waitFor('!document.getElementById("findPrivate").hidden', 8000);
+        await editor.eval('document.getElementById("findPrivate").click()');
+        // Biri listeden çıkarılır
+        await editor.eval('toggleFinding({ x: 20, y: 910 })');
+        await editor.eval('document.getElementById("reviewApply").click()');
+        assert.deepEqual(await editor.eval('state.items.map((item) => item.type)'), ['blur', 'blur', 'blur']);
+        assert.ok(await editor.eval('state.items.every((item) => item.y1 < 800 || item.y1 > 1000)'));
+        await editor.eval('undo()');
+        assert.equal(await editor.eval('state.items.length'), 0);
+        await editor.close();
+        await page.close();
+    });
+
+    it('hassas bilgiler: öğe yakalamada yer kırpılan görüntüye göredir; döndürünce birlikte döner', async () => {
+        const page = await open('layouts.html?case=personal');
+        await page.eval('scrollTo(0, 800)');
+        await wait(200);
+        const y = await page.eval('document.getElementById("phone").getBoundingClientRect().top + 5');
+        const { id, height } = await captureElement(page, 50, y);
+        const { found } = await env.swEval(`CaptureStore.getMeta(${id})`);
+        assert.deepEqual(found.map((f) => f.kind), ['phone']);
+        assert.ok(found[0].y < 3 && found[0].y + found[0].height <= height);
+        const editor = await env.openExtensionPage(`editor/editor.html?id=${id}`);
+        await editor.waitFor('!document.getElementById("findPrivate").hidden', 8000);
+        await editor.eval('rotate()');
+        assert.ok(await editor.eval('CaptureGeometry.itemBounds(state.findings[0]).height > 150'));
+        await editor.eval('window.confirm = () => true; revertToOriginal()');
+        assert.ok(await editor.eval('CaptureGeometry.itemBounds(state.findings[0]).width > 150'), 'orijinale dönünce bulgular da döner');
+        await editor.close();
+        await page.close();
+    });
+
+    it('son bölge: önce seçim ister, sonra aynı alanı seçim yapmadan yakalar', async () => {
+        await env.swEval("chrome.storage.local.remove('lastRegion')");
+        const page = await open('tall.html');
+        assert.equal(await env.swEval('runCapture("repeat").then(() => "", errorKey)'), 'errNoRegion');
+        let before = await count();
+        await pressAltShift(env, page, 'S');
+        await drag(env, page, { x: 100, y: 200 }, { x: 400, y: 350 });
+        const first = await waitForNew(before);
+        before = await count();
+        await env.focus(page);
+        await page.eval('scrollTo(0, 2000)');
+        await wait(200);
+        const { id } = await env.swEval('runCapture("repeat")');
+        const again = await latest();
+        assert.deepEqual([again.id, again.width, again.height, again.mode], [id, first.width, first.height, 'region']);
+        assert.deepEqual(await column(id, 50), await column(first.id, 50));
+        await page.close();
+    });
+
     it('kendi içinde kayan alandaki uzun öğe tamamıyla alınır ve alan eski konumuna döner', async () => {
         const page = await open('shell.html');
         await page.eval('document.getElementById("main").scrollTo(0, 700)');

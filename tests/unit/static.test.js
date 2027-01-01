@@ -70,10 +70,12 @@ test('gizlilik: uzantı kodunda ağ çağrısı yok; yalnız veri URL\'si okuyan
 
 test('manifest: dört yakalama komutu Alt+Shift ile; FillHub kısayolları (Ctrl+Shift+F/Y/U) kullanılmaz', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8'));
-    const keys = Object.fromEntries(Object.entries(manifest.commands).map(([name, c]) => [name, c.suggested_key.default]));
+    const keys = Object.fromEntries(Object.entries(manifest.commands).filter(([, c]) => c.suggested_key).map(([name, c]) => [name, c.suggested_key.default]));
     assert.deepEqual(keys, {
         capture_visible: 'Alt+Shift+V', capture_full: 'Alt+Shift+F', capture_region: 'Alt+Shift+S', capture_element: 'Alt+Shift+E'
     });
+    // Chrome en fazla dört kısayol önerilmesine izin verir; son bölge komutuna kullanıcı atar
+    assert.deepEqual(Object.keys(manifest.commands).filter((name) => !manifest.commands[name].suggested_key), ['capture_repeat']);
     assert.deepEqual([...manifest.permissions].sort(), ['activeTab', 'contextMenus', 'downloads', 'scripting', 'storage']);
     assert.equal(manifest.host_permissions, undefined, 'host izni yok');
 });

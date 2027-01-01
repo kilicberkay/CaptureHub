@@ -37,5 +37,11 @@
   },
   "captureFailed": {
     "message": "Aufnahme fehlgeschlagen."
+  },
+  "cmdRepeat": {
+    "message": "Letzten Bereich erneut aufnehmen"
+  },
+  "errNoRegion": {
+    "message": "Auf dieser Seite gibt es keinen früheren Bereich. Wählen Sie zuerst einen Bereich aus."
   }
 }

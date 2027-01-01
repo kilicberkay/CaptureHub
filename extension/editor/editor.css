@@ -29,6 +29,12 @@ body {
     margin-left: auto;
 }
 
+/* Yeri hep ayrılır: ilk çizimde belirince üst çubuk iki satıra inip görüntüyü kaydırmasın */
+#revert[hidden] {
+    display: inline-flex !important;
+    visibility: hidden;
+}
+
 .tools {
     display: flex;
     flex-wrap: wrap;
@@ -281,4 +287,14 @@ select#format {
     padding: 48px 24px;
     border-style: dashed;
     text-align: center;
+}
+
+.frame-dialog { width: min(364px, calc(100vw - 32px)); }
+
+.frame-dialog .meta { margin: 14px 0 6px; }
+
+.frame-preview {
+    margin: 0 auto;
+    border-radius: 8px;
+    cursor: default;
 }

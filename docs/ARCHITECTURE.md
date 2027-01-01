@@ -7,10 +7,11 @@ folder is loaded as it is. npm is used only for tests, packaging, and the image 
 
 | Part | Files | Responsibility |
 |---|---|---|
-| Manifest | `extension/manifest.json` | Localized name and description; permissions `activeTab`, `contextMenus`, `downloads`, `scripting`, `storage`; commands `capture_visible`, `capture_full`, `capture_region`, `capture_element` (Alt+Shift+V/F/S/E) |
+| Manifest | `extension/manifest.json` | Localized name and description; permissions `activeTab`, `contextMenus`, `downloads`, `scripting`, `storage`; commands `capture_visible`, `capture_full`, `capture_region`, `capture_element` (Alt+Shift+V/F/S/E), `capture_repeat` (no suggested key: Chrome allows four) |
 | Service worker | `extension/scripts/background.js` | Capture modes, full page scrolling and stitching, region and element cropping, opening the editor (with the source page's address and title), delay countdown, toolbar icon menu (`handleMenuClick`), shortcuts |
 | Selector | `extension/scripts/select.js` | Overlay injected into the page: drag to select a region or click an element; sends the result in a `region-selected` message |
 | Geometry | `extension/scripts/geometry.js` (`CaptureGeometry`) | Rectangles, scaling, scroll slices, fixed element rule, hit testing and handles of editor items, file names, site names, size labels |
+| Private details | `extension/scripts/sensitive.js` (`CaptureSensitive`) | `find(text)`: e-mail addresses, phone numbers and card numbers (Luhn check). Injected with the geometry; `findSensitive` in the service worker turns matches into rectangles, and only kind and position reach the record (`found`) |
 | Store | `extension/scripts/db.js` (`CaptureStore`) | IndexedDB version 2: `meta`, `blobs` (original image), `thumbs` (JPEG thumbnail), `edits` (marks and changed base image); history limit (`trim`), `update` (download id), delete across all stores |
 | Settings model | `extension/shared/settings.js` (`CaptureSettings`) | The single list of defaults, allowed values, creating and validating the settings backup |
 | Theme | `extension/shared/theme.js` (`CaptureTheme`) | Light, dark, or system; applied in `<head>` from a cached value so pages open in the right theme, kept in sync with `storage.onChanged` |

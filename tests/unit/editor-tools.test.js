@@ -49,3 +49,17 @@ test('stampLayout: çok uzun adres az ölçümle kısaltılır, çift birimli ka
     assert.ok(calls < 40, `${calls} ölçüm`);
     assert.ok(text.endsWith('…') && text.isWellFormed());
 });
+
+test('frameLayout: boşluk kısa kenarla orantılı; tuval sınırını aşan çerçeve uygulanmaz', () => {
+    const small = T.frameLayout(1200, 800, 's');
+    const large = T.frameLayout(1200, 800, 'l');
+    assert.ok(large.pad > small.pad && small.pad > 0);
+    assert.deepEqual([large.width, large.height], [1200 + large.pad * 2, 800 + large.pad * 2]);
+    assert.equal(T.frameLayout(1200, 32600, 'l'), null);
+});
+
+test('uncovered: bulanık alanın tam örttüğü bulgular listeden düşer', () => {
+    const finding = (x1, y1) => ({ type: 'blur', x1, y1, x2: x1 + 10, y2: y1 + 10 });
+    const items = [{ type: 'blur', x1: 0, y1: 0, x2: 20, y2: 20 }, { type: 'rect', x1: 90, y1: 90, x2: 200, y2: 200 }];
+    assert.deepEqual(T.uncovered([finding(5, 5), finding(15, 15), finding(100, 100)], items), [finding(15, 15), finding(100, 100)]);
+});

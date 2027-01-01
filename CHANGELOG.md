@@ -3,6 +3,16 @@
 All notable changes to CaptureHub are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.6.0] - 2027-01-01
+
+### Added
+- **Private details**: when a page shows e-mail addresses, phone numbers or card numbers, the editor offers to pixelate them. You see every box first and can leave any of them out. The search runs in the browser; only the positions are stored, never the text.
+- **Repeat last region** captures the same area again without selecting it. It is in the popup, and you can give it a shortcut in the browser.
+- **Frame** puts the copied or downloaded image on a colored background with padding, a shadow and rounded corners.
+
+### Changed
+- The editor's top bar no longer shifts the image down when the first mark is added.
+
 ## [1.5.0] - 2027-01-01
 
 ### Added

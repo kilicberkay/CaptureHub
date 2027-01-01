@@ -37,5 +37,11 @@
   },
   "captureFailed": {
     "message": "La capture a échoué."
+  },
+  "cmdRepeat": {
+    "message": "Capturer à nouveau la dernière zone"
+  },
+  "errNoRegion": {
+    "message": "Aucune zone précédente à répéter sur cette page. Sélectionnez d’abord une zone."
   }
 }
