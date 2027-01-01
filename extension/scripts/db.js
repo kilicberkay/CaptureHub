@@ -146,14 +146,16 @@ var CaptureStore = (() => {
         for (const row of rows) if (row.private) await remove(row.id);
     }
 
-    // Sınırı aşan eski kayıtlar ve kaydı kalmamış artık veriler (eski sürümde silinip geri yazılmış düzenlemeler) silinir
+    // Yıldızlı ve gizli pencere kayıtları sınıra sayılmaz ve silinmez. Sınırı aşan eski kayıtlar ve kaydı kalmamış artık veriler (eski sürümde silinip geri yazılmış düzenlemeler) silinir
     async function trim() {
         const { historyLimit } = await chrome.storage.local.get({ historyLimit: CaptureSettings.DEFAULTS.historyLimit });
         const db = await open();
         const tx = db.transaction(STORES, 'readwrite');
-        const keys = tx.objectStore('meta').getAllKeys();
-        keys.onsuccess = () => {
-            const keep = new Set(keys.result.slice(-historyLimit));
+        const rows = tx.objectStore('meta').getAll();
+        rows.onsuccess = () => {
+            const ordinary = rows.result.filter((row) => !row.starred && !row.private).map((row) => row.id);
+            const excess = new Set(ordinary.slice(0, -historyLimit));
+            const keep = new Set(rows.result.map((row) => row.id).filter((id) => !excess.has(id)));
             for (const name of STORES) {
                 const store = tx.objectStore(name);
                 const all = store.getAllKeys();

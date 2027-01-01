@@ -21,17 +21,22 @@ YAKALAYIN
 - Tam sayfa (Alt+Shift+F): sayfayı kaydırır ve tek görüntüde birleştirir. Yalnızca içerik alanı kayan web uygulamalarında da çalışır; başlıklar ve menüler bir kez görünür
 - Bölge (Alt+Shift+S): sürükleyerek seçin, ekranın dışına devam etmek için kenarda bekleyin
 - Öğe (Alt+Shift+E): tek bir karta, tabloya veya görsele tıklayın
+- Son bölgeyi yeniden yakalayın ya da dosyadan veya panodan görsel açın
 
 İŞARETLEYİN
 
 - Ok, kutu, elips, kalem, metin, fosforlu kalem ve numaralı adımlar
+- Çizgi, konuşma balonu ve küçük ayrıntılar için büyüteç
 - Adları, adresleri ve numaraları bulanıklaştırın
+- Özel bilgiler: sayfadaki e-posta adreslerini, telefon ve kart numaralarını bulur, siz onaylayınca bulanıklaştırır
 - Leke iyileştirme fırçası ve içeriğe duyarlı doldurmayla ayrıntıları silin
 - Kırpma, döndürme ve boyutlandırma; geri alma ve yineleme
 
 KAYDEDİN VE YENİDEN BULUN
 
 - Panoya kopyalayın ya da PNG, JPEG, WebP veya PDF olarak kaydedin
+- Birkaç yakalamayı tek görüntüde veya PDF'te birleştirin, saklamak istediklerinizi yıldızlayın
+- Renkli arka planlı çerçeve ya da görüntünün altında sayfa adresi ve tarih
 - Sayfa başlığı ve siteyle aranabilen geçmiş; düzenlemeler otomatik kaydedilir
 - Önce bir menü veya ipucu açabilmeniz için 3, 5 veya 10 saniyelik isteğe bağlı gecikme
 - 15 arayüz dili, açık ve koyu tema

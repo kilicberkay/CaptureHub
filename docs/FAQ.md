@@ -35,7 +35,7 @@ through. Region capture of the part you need is the workaround.
 ## Where are my captures stored? Are they uploaded?
 
 They stay in your browser, in the extension's local storage (IndexedDB). Nothing is uploaded, and CaptureHub makes
-no network requests. The history keeps 10, 30, or 100 captures (your choice); older ones are deleted automatically.
+no network requests. The history keeps 10, 30, or 100 captures (your choice); older ones are deleted automatically, except the ones you star.
 Removing the extension deletes all of them. See [PRIVACY.md](../PRIVACY.md).
 
 ## Does CaptureHub find every private detail?

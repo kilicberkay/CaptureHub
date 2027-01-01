@@ -1,5 +1,5 @@
 // Popup: yakalama modlarını başlatır, son yakalamaları listeler ve tema tercihini saklar.
-const MODE_KEYS = { visible: 'modeVisible', full: 'modeFull', region: 'modeRegion', element: 'modeElement', import: 'modeImport' };
+const MODE_KEYS = { visible: 'modeVisible', full: 'modeFull', region: 'modeRegion', element: 'modeElement', import: 'modeImport', combined: 'modeCombined' };
 const RECENT_LIMIT = 6;
 
 const themeToggle = document.getElementById('themeToggle');

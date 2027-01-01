@@ -96,6 +96,49 @@ var CaptureTools = (() => {
         ctx.imageSmoothingEnabled = true;
     }
 
+    // Konuşma balonu: yuvarlak köşeli dolu kutu, gösterilen noktaya uzanan kuyruk ve karşıt renkli yazı
+    function drawCallout(ctx, item) {
+        const box = CaptureGeometry.calloutBox(item);
+        const cx = box.x + box.width / 2;
+        const cy = box.y + box.height / 2;
+        const angle = Math.atan2(item.y1 - cy, item.x1 - cx);
+        const half = Math.min(box.width, box.height) * 0.28;
+        ctx.beginPath();
+        ctx.moveTo(item.x1, item.y1);
+        ctx.lineTo(cx - half * Math.sin(angle), cy + half * Math.cos(angle));
+        ctx.lineTo(cx + half * Math.sin(angle), cy - half * Math.cos(angle));
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.roundRect(box.x, box.y, box.width, box.height, item.px * 0.4);
+        ctx.fill();
+        ctx.font = `600 ${item.px}px ${FONT}`;
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = isLightColor(item.color) ? DARK_INK : '#ffffff';
+        item.text.split('\n').forEach((line, i) => ctx.fillText(line, item.x2, item.y2 + i * item.px * LINE_HEIGHT));
+    }
+
+    // Büyüteç: dairenin ortasındaki alan iki kat büyük gösterilir
+    function magnify(ctx, rect, stroke) {
+        if (rect.width < 2 || rect.height < 2) return;
+        const { x, y, width, height } = rect;
+        const copy = document.createElement('canvas');
+        copy.width = Math.max(1, Math.round(width / 2));
+        copy.height = Math.max(1, Math.round(height / 2));
+        copy.getContext('2d').drawImage(ctx.canvas, x + width / 4, y + height / 4, width / 2, height / 2, 0, 0, copy.width, copy.height);
+        const lens = new Path2D();
+        lens.ellipse(x + width / 2, y + height / 2, width / 2, height / 2, 0, 0, Math.PI * 2);
+        ctx.save();
+        ctx.clip(lens);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x, y, width, height);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(copy, x, y, width, height);
+        ctx.restore();
+        ctx.lineWidth = stroke;
+        ctx.stroke(lens);
+    }
+
     function paintItem(ctx, item) {
         // ref: öğe çizildiğindeki görüntü genişliği. Kırpma ya da döndürme çizgiyi inceltmez, bulanıklığı zayıflatmaz.
         const width = item.ref || ctx.canvas.width;
@@ -122,6 +165,17 @@ var CaptureTools = (() => {
             ctx.stroke();
         } else if (item.type === 'arrow') {
             drawArrow(ctx, item, stroke);
+        } else if (item.type === 'line' || (item.type === 'callout' && !item.text)) {
+            // Balon sürüklenirken henüz yazısı yoktur: çizgi olarak gösterilir
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(item.x1, item.y1);
+            ctx.lineTo(item.x2, item.y2);
+            ctx.stroke();
+        } else if (item.type === 'callout') {
+            drawCallout(ctx, item);
+        } else if (item.type === 'magnifier') {
+            magnify(ctx, rect, stroke);
         } else if (item.type === 'blur') {
             pixelate(ctx, rect, width);
         } else if (item.type === 'highlight') {

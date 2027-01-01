@@ -103,9 +103,20 @@ var CaptureGeometry = (() => {
         };
     }
 
-    // Düzenleyici öğeleri: kutu, bulanık, vurgu ve ok iki noktayla (x1,y1 ve x2,y2); metin ve numara bir noktayla
+    // Konuşma balonunun kutusu; (x1,y1) gösterilen nokta, (x2,y2) yazının sol üst köşesidir
+    function calloutBox(item) {
+        const pad = item.px * 0.45;
+        return { x: item.x2 - pad, y: item.y2 - pad, width: item.w + pad * 2, height: item.h + pad * 2 };
+    }
+
+    // Düzenleyici öğeleri: kutu, bulanık, vurgu, büyüteç, çizgi ve ok iki noktayla (x1,y1 ve x2,y2); metin ve numara bir noktayla
     // (x1,y1) tanımlanır, metin w/h ve numara r ile boyutlanır. Her fonksiyon yeni nesne döndürür veya saf okur.
     function itemBounds(item) {
+        if (item.type === 'callout') {
+            const box = calloutBox(item);
+            return normalizeRect(Math.min(box.x, item.x1), Math.min(box.y, item.y1),
+                Math.max(box.x + box.width, item.x1), Math.max(box.y + box.height, item.y1));
+        }
         if (item.type === 'pen') {
             const xs = item.points.map((p) => p.x);
             const ys = item.points.map((p) => p.y);
@@ -129,7 +140,14 @@ var CaptureGeometry = (() => {
     function hitItem(items, point, tolerance) {
         for (let i = items.length - 1; i >= 0; i--) {
             const item = items[i];
-            if (item.type === 'arrow') {
+            if (item.type === 'callout') {
+                const box = calloutBox(item);
+                const inside = point.x >= box.x - tolerance && point.x <= box.x + box.width + tolerance
+                    && point.y >= box.y - tolerance && point.y <= box.y + box.height + tolerance;
+                if (inside || distanceToSegment(point.x, point.y, item.x1, item.y1, box.x + box.width / 2, box.y + box.height / 2) <= tolerance) return i;
+                continue;
+            }
+            if (item.type === 'arrow' || item.type === 'line') {
                 if (distanceToSegment(point.x, point.y, item.x1, item.y1, item.x2, item.y2) <= tolerance) return i;
                 continue;
             }
@@ -179,6 +197,10 @@ var CaptureGeometry = (() => {
             return { ...item, x1: c.x - item.w / 2, y1: c.y - item.h / 2 };
         }
         const a = turn(item.x1, item.y1);
+        if (item.type === 'callout') {
+            const c = turn(item.x2 + item.w / 2, item.y2 + item.h / 2);
+            return { ...item, x1: a.x, y1: a.y, x2: c.x - item.w / 2, y2: c.y - item.h / 2 };
+        }
         const rotated = { ...item, x1: a.x, y1: a.y };
         if (item.x2 !== undefined) {
             const b = turn(item.x2, item.y2);
@@ -252,7 +274,7 @@ var CaptureGeometry = (() => {
 
     return {
         normalizeRect, clampRect, scaleRect, planRange, maxCanvasHeight, fixedShown, isBackdrop, deepElements, elementAt, scrollerOf, overrideStyle,
-        itemBounds, hitItem, handlesOf, translateItem, moveHandle, rotateItem, scaleItem, nextNumber, fileName, siteName, stampAddress, foldText, dimensions
+        calloutBox, itemBounds, hitItem, handlesOf, translateItem, moveHandle, rotateItem, scaleItem, nextNumber, fileName, siteName, stampAddress, foldText, dimensions
     };
 })();
 

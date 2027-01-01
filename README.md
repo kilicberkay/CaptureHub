@@ -128,6 +128,8 @@ page it came from, so you can find it again.
 An optional **delay** (3, 5, or 10 seconds, counted down on the toolbar icon) gives you time to open a menu or a
 tooltip before a visible area or full page capture.
 
+**After a capture** the editor opens. In the settings you can also have every capture copied or downloaded right away.
+
 ### Editor
 
 | Tool | Key | What it does |
@@ -136,11 +138,14 @@ tooltip before a visible area or full page capture.
 | Box | `R` | Rectangle outline |
 | Ellipse | `E` | Ellipse outline; hold Shift for a circle |
 | Arrow | `A` | Arrow from the press point to the release point |
+| Line | `L` | Straight line |
 | Pen | `P` | Freehand line |
 | Text | `T` | Click, type, press Enter. The text gets a contrasting outline so it reads on any background. |
+| Callout | `K` | Press on the detail, release where the speech bubble goes, then type |
 | Number | `N` | Numbered markers (1, 2, 3 …) for step-by-step guides |
 | Highlight | `H` | Marker-pen highlight that keeps the text under it readable |
 | Pixelate | `B` | Hides e-mail addresses, names, and numbers under coarse pixels |
+| Magnifier | `M` | Drag a circle; its center is shown twice as large. Pixelated areas stay hidden in it. |
 | Spot healing | `J` | Brush over text, an icon, or the cursor; when you release, the area is rebuilt from its surroundings |
 | Content-aware fill | `F` | Drag a rectangle; its content is replaced from its surroundings |
 | Crop | `C` | Drag an area, then **Apply crop** |
@@ -170,7 +175,8 @@ tooltip before a visible area or full page capture.
 
 The last 10, 30, or 100 captures (your choice) are kept on your device. The settings page lists them with a thumbnail,
 the page title, site, mode, size, and time; you can search them, open one in the editor again, show the downloaded file in
-its folder, or delete them. The toolbar popup shows the most recent ones.
+its folder, or delete them. **Starred** captures stay when the history is full. Tick several captures to download them
+together or to combine them into one image or one PDF. The toolbar popup shows the most recent ones.
 
 ### Settings
 

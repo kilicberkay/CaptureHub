@@ -31,7 +31,7 @@ English; the unit tests check this.
 ## Guidelines
 
 - Keep button labels short; they may wrap on narrow screens.
-- Tool shortcut letters (V, R, A, T, B, N, H, C) are not part of the translation; the code adds them to the tooltips.
+- Tool shortcut letters (V, R, E, A, L, P, T, K, N, H, B, M, J, F, C) are not part of the translation; the code adds them to the tooltips.
 - The file name template tokens `{date}` and `{mode}` stay in English; people type them by hand.
 - Right-to-left languages (`ar`, `ur`) get `dir="rtl"` automatically. A new right-to-left language must also be
   added to `RTL_LANGUAGES` in `i18n.js`.

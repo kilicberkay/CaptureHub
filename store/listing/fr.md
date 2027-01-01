@@ -15,17 +15,22 @@ CAPTURER
 - Page entière (Alt+Shift+F) : fait défiler la page et l’assemble en une seule image. Fonctionne aussi dans les applications web où seul le contenu défile ; en-têtes et menus n’apparaissent qu’une fois
 - Zone (Alt+Shift+S) : tracez la sélection et maintenez le pointeur au bord pour continuer au-delà de l’écran
 - Élément (Alt+Shift+E) : cliquez sur une carte, un tableau ou une image
+- Capturez à nouveau la dernière zone, ou ouvrez une image depuis un fichier ou le presse-papiers
 
 ANNOTER
 
 - Flèches, cadres, ellipses, stylo, texte, surligneur et étapes numérotées
+- Lignes, bulles et loupe pour les petits détails
 - Pixelisez noms, adresses et numéros
+- Données privées : repère les adresses e-mail, numéros de téléphone et de carte sur la page et les pixelise après votre confirmation
 - Effacez des détails avec le correcteur et le remplissage d’après le contenu
 - Recadrez, faites pivoter et redimensionnez, avec annulation et rétablissement
 
 ENREGISTRER ET RETROUVER
 
 - Copiez dans le presse-papiers ou enregistrez en PNG, JPEG, WebP ou PDF
+- Combinez plusieurs captures en une image ou un PDF, et mettez en favori celles à conserver
+- Un cadre à fond coloré, ou l’adresse de la page et la date sous l’image
 - Historique consultable par titre et par site ; modifications enregistrées automatiquement
 - Délai facultatif de 3, 5 ou 10 secondes pour ouvrir d’abord un menu ou une infobulle
 - 15 langues d’interface, thème clair et sombre

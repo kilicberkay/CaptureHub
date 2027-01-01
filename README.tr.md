@@ -125,6 +125,8 @@ birlikte yerel geçmişte tutulur; aradığınızı kolayca bulursunuz.
 İsteğe bağlı **gecikme** (3, 5 ya da 10 saniye, araç çubuğu simgesinde geri sayılır), görünür alan ve tam sayfa
 yakalamasından önce bir menüyü ya da ipucunu açmanız için zaman tanır.
 
+**Yakaladıktan sonra** düzenleyici açılır. Ayarlardan her yakalamanın hemen kopyalanmasını ya da indirilmesini de seçebilirsiniz.
+
 ### Düzenleyici
 
 | Araç | Tuş | Ne yapar |
@@ -133,11 +135,14 @@ yakalamasından önce bir menüyü ya da ipucunu açmanız için zaman tanır.
 | Kutu | `R` | Dikdörtgen çerçeve |
 | Elips | `E` | Elips çerçeve; Shift ile tam daire |
 | Ok | `A` | Basılan noktadan bırakılan noktaya ok |
+| Çizgi | `L` | Düz çizgi |
 | Kalem | `P` | Serbest çizgi |
 | Metin | `T` | Tıklayın, yazın, Enter'a basın. Metnin karşıt renkli kenarlığı her zeminde okunmasını sağlar. |
+| Konuşma balonu | `K` | Ayrıntıya basın, balonun duracağı yerde bırakın, yazın |
 | Numara | `N` | Adım adım anlatımlar için numaralı işaretler (1, 2, 3 …) |
 | Vurgu | `H` | Altındaki metni okunur bırakan fosforlu kalem |
 | Bulanıklaştır | `B` | E-posta, ad ve numaraları iri piksellerin altına gizler |
+| Büyüteç | `M` | Bir daire sürükleyin; ortası iki kat büyük görünür. Bulanık alanlar içinde de gizli kalır. |
 | Leke iyileştirme | `J` | Yazının, simgenin ya da imlecin üstünden fırçayla geçin; bırakınca alan çevresinden yeniden oluşturulur |
 | İçeriğe duyarlı doldurma | `F` | Bir dikdörtgen sürükleyin; içi çevresinden doldurulur |
 | Kırp | `C` | Bir alan sürükleyin, ardından **Kırpmayı uygula** |
@@ -165,7 +170,8 @@ yakalamasından önce bir menüyü ya da ipucunu açmanız için zaman tanır.
 
 Son 10, 30 ya da 100 yakalama (seçiminize göre) cihazınızda tutulur. Ayarlar sayfası bunları küçük resim, sayfa
 başlığı, site, mod, boyut ve zamanla listeler; arayabilir, düzenleyicide yeniden açabilir, indirilen dosyayı klasöründe
-gösterebilir ya da silebilirsiniz. Araç çubuğu penceresi en yenilerini gösterir.
+gösterebilir ya da silebilirsiniz. **Yıldızlı** yakalamalar geçmiş dolunca da kalır. Birkaç yakalamayı işaretleyip birlikte
+indirebilir ya da tek görüntüde veya tek PDF'te birleştirebilirsiniz. Araç çubuğu penceresi en yenilerini gösterir.
 
 ### Ayarlar
 

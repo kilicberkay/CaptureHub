@@ -114,6 +114,15 @@
                         </label>
 
                         <label class="field">
+                            <span data-i18n="afterLabel">After a capture</span>
+                            <select id="afterCapture">
+                                <option value="open" data-i18n="afterOpen">Open the editor</option>
+                                <option value="copy" data-i18n="afterCopy">Open the editor and copy</option>
+                                <option value="download" data-i18n="afterDownload">Open the editor and download</option>
+                            </select>
+                        </label>
+
+                        <label class="field">
                             <span data-i18n="historyLimitLabel">Keep this many captures</span>
                             <select id="historyLimit">
                                 <option value="10">10</option>
@@ -154,6 +163,13 @@
                     <div class="box fields">
                         <input id="historySearch" class="search" type="search" maxlength="200" spellcheck="false"
                             data-i18n-label="historySearch" aria-label="Search" aria-controls="historyList">
+                        <label id="starredRow" class="check"><input id="starredOnly" type="checkbox"> <span data-i18n="starredOnly">Starred only</span></label>
+                        <div id="historyBar" class="history-bar" hidden>
+                            <span id="selectedCount" class="meta" role="status"></span>
+                            <button id="downloadSelected" type="button" class="chip" data-i18n="download">Download</button>
+                            <button id="combineImage" type="button" class="chip" data-i18n="combineImage">Combine into one image</button>
+                            <button id="combinePdf" type="button" class="chip" data-i18n="combinePdf">Combine into one PDF</button>
+                        </div>
                         <ul id="historyList" class="history"></ul>
                         <p id="historyEmpty" class="meta" data-i18n="historyEmpty">No captures yet.</p>
                         <button id="historyClear" type="button" class="chip" data-i18n="historyClear">Delete all</button>
@@ -163,7 +179,7 @@
                 <section id="shortcuts" class="panel" hidden>
                     <header class="section-head">
                         <h1 class="section-title" data-i18n="shortcutsTitle">Shortcuts</h1>
-                        <p class="section-sub" data-i18n="shortcutsHint">Chrome sets shortcuts. You can change them on the shortcuts page.</p>
+                        <p class="section-sub" data-i18n="shortcutsHint">Your browser sets shortcuts. You can change them on the shortcuts page.</p>
                     </header>
                     <div class="box fields">
                         <dl id="shortcutList" class="shortcut-list"></dl>
@@ -224,6 +240,9 @@
     <script src="../shared/i18n.js"></script>
     <script src="../scripts/geometry.js"></script>
     <script src="../scripts/db.js"></script>
+    <script src="../editor/tools.js"></script>
+    <script src="../editor/pdf.js"></script>
+    <script src="../editor/export.js"></script>
     <script src="options.js"></script>
 </body>
 

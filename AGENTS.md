@@ -33,13 +33,14 @@ Görsel tema FillHub ile aynıdır (`extension/shared/ui.css`: tokenlar, Geist, 
 - `extension/popup/`: modlar, gecikme, son yakalamalar, tema.
 - `extension/editor/`: `tools.js` (çizim, dışa aktarma ile aynı işlev), `editor.js` (etkileşim, geçmiş, kırpma, döndürme,
   boyutlandırma, kalem, elips, damlalık, dışa aktarma), `heal.js` (`CaptureHeal.inpaint`: leke iyileştirme ve içeriğe
-  duyarlı doldurmanın ortak motoru; saf işlev, Node'da test edilir), `pdf.js` (`CapturePdf`: A4'e bölme ve PDF yazımı; saf, bağımlılıksız). Araç kısayolları `TOOL_NAMES` içinden türetilir.
+  duyarlı doldurmanın ortak motoru; saf işlev, Node'da test edilir), `pdf.js` (`CapturePdf`: A4'e bölme ve PDF yazımı; saf, bağımlılıksız),
+  `export.js` (`CaptureExport`: işaretleri çizme, şerit, çerçeve, dosyaya çevirme; geçmişteki toplu işlemler de kullanır). Araç kısayolları `TOOL_NAMES` içinden türetilir.
 - `extension/options/`: genel ayarlar, yedek/sıfırlama, geçmiş (arama, site bağlantısı, klasörde göster), güncel kısayol
   listesi (`chrome.commands.getAll`), hakkında.
 - `extension/shared/i18n.js` (`CaptureI18n`): çeviri tablosu. Sayfalarda `data-i18n`, `data-i18n-title`, `data-i18n-label`.
 - `tools/`: `check-syntax.js`, `run-tests.js`, `build.js` (zip), `changelog-section.js`, `lib/browser.mjs` (CDP istemcisi),
   `lib/capture.mjs` (görsel yardımcıları), `make-readme-shots.mjs` + `make-store-assets.mjs` (`npm run images`; Chromium ve dillerin yazı
-  tipleri gerekir; 15 dil için tanıtım kutuları ve ekran görüntüleri üretir; başlık metinleri `lib/store-text.mjs`), `make-demo.mjs` (`npm run demo`, Chromium + ffmpeg). Görseller `tests/e2e/fixtures/demo.html` (uydurma
+  tipleri gerekir; 15 dil için tanıtım kutuları ve ekran görüntüleri üretir; başlık metinleri `lib/store-text.mjs`), `make-edge-kit.mjs` (`npm run edge`: Edge mağazası için `dist/edge/`; metinler `lib/edge-text.mjs`), `make-demo.mjs` (`npm run demo`, Chromium + ffmpeg). Görseller `tests/e2e/fixtures/demo.html` (uydurma
   "Northwind" raporu) üzerinden üretilir; fikstür sunucusu `fonts/` yolunu uzantının yazı tiplerinden verir.
 - `tests/unit/`: `node --test` birim testleri (geometri, düzenleyici geometrisi ve araçları, ayar yedeği, çeviri paritesi,
   manifest/HTML yol ve komut denetimi, ağ çağrısı yasağı).
@@ -58,7 +59,7 @@ Görsel tema FillHub ile aynıdır (`extension/shared/ui.css`: tokenlar, Geist, 
 4. `npm run build` → `python3 -m zipfile -t dist/capturehub-<sürüm>.zip`.
 5. Elle: `chrome://extensions` → Paketlenmemiş yükle → `extension/`.
 
-Durum (1.6.0): `npm test` tam geçiyor (66 birim, 79 e2e; e2e yaklaşık 1,5 dk). Chromium: Playwright `chromium-1260`
+Durum (1.7.0): `npm test` tam geçiyor (70 birim, 83 e2e; e2e yaklaşık 1,5 dk). Chromium: Playwright `chromium-1260`
 (`~/.cache/ms-playwright`); Arch'ta çalışması için `nss nspr at-spi2-core libcups libxkbcommon libxcomposite libxdamage
 libxfixes libxrandr mesa cairo pango alsa-lib` gerekir. E2E'de simge sağ tık menüsü görsel olarak açılamaz
 (`handleMenuClick` doğrudan çağrılır); `downloads.show` dosya yöneticisini açtığı için tıklanmaz.

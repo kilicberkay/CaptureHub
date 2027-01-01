@@ -10,7 +10,9 @@ var CaptureSettings = (() => {
         // Dışa aktarılan görüntünün altına sayfa adresi ve tarih
         stamp: false,
         // Paylaşım çerçevesi: arka plan adı ve boşluk
-        frame: 'none', framePadding: 'm'
+        frame: 'none', framePadding: 'm',
+        // Yakaladıktan sonra: yalnız düzenleyiciyi aç ya da ayrıca kopyala/indir
+        afterCapture: 'open'
     };
     const DELAYS = [0, 3, 5, 10];
     const HISTORY_LIMITS = [10, 30, 100];
@@ -30,7 +32,8 @@ var CaptureSettings = (() => {
         editorSize: (v) => SIZES.includes(v),
         stamp: (v) => typeof v === 'boolean',
         frame: (v) => FRAMES.includes(v),
-        framePadding: (v) => PADDINGS.includes(v)
+        framePadding: (v) => PADDINGS.includes(v),
+        afterCapture: (v) => ['open', 'copy', 'download'].includes(v)
     };
     const KEYS = Object.keys(DEFAULTS);
 

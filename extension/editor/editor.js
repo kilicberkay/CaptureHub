@@ -1,26 +1,24 @@
 // Düzenleyici: yakalanan görüntüye işaret koyar, seçer, taşır, kırpar, iyileştirir, döndürür, boyutlandırır;
 // kopyalar ve dışa aktarır. Taban görüntüyü değiştiren her işlem (kırpma, iyileştirme, döndürme, boyutlandırma)
 // önce snapshot alır; geri alma taban görüntüyü de geri getirir.
-const MODE_KEYS = { visible: 'modeVisible', full: 'modeFull', region: 'modeRegion', element: 'modeElement', import: 'modeImport' };
+const MODE_KEYS = { visible: 'modeVisible', full: 'modeFull', region: 'modeRegion', element: 'modeElement', import: 'modeImport', combined: 'modeCombined' };
 // Araç adları ve kısayol harfleri: düğme ipuçları çeviriden ve harften üretilir
 const TOOL_NAMES = {
     select: ['toolSelect', 'V'], rect: ['toolRect', 'R'], ellipse: ['toolEllipse', 'E'], arrow: ['toolArrow', 'A'],
     pen: ['toolPen', 'P'], text: ['toolText', 'T'], number: ['toolNumber', 'N'], highlight: ['toolHighlight', 'H'],
-    blur: ['toolBlur', 'B'], heal: ['toolHeal', 'J'], fill: ['toolFill', 'F'], crop: ['toolCrop', 'C']
+    blur: ['toolBlur', 'B'], line: ['toolLine', 'L'], callout: ['toolCallout', 'K'], magnifier: ['toolMagnifier', 'M'], heal: ['toolHeal', 'J'], fill: ['toolFill', 'F'], crop: ['toolCrop', 'C']
 };
 const TOOL_KEYS = Object.fromEntries(Object.entries(TOOL_NAMES).map(([tool, [, letter]]) => [letter.toLowerCase(), tool]));
-const SHAPE_TOOLS = ['rect', 'ellipse', 'arrow', 'blur', 'highlight'];
+const SHAPE_TOOLS = ['rect', 'ellipse', 'arrow', 'line', 'callout', 'magnifier', 'blur', 'highlight'];
 // Kalemde bundan yakın noktalar atlanır (görüntü pikseli)
 const PEN_STEP = 2;
 const HEAL_PREVIEW = 'rgba(247, 74, 135, 0.4)';
-const FORMATS = { png: { mime: 'image/png', ext: 'png' }, jpeg: { mime: 'image/jpeg', ext: 'jpg' }, webp: { mime: 'image/webp', ext: 'webp' }, pdf: { mime: 'application/pdf', ext: 'pdf' } };
+const { FORMATS } = CaptureExport;
 const HISTORY_LIMIT = 50;
 // Geri almada tutulan taban görüntülerin toplam pikseli (piksel başına 4 bayt, yaklaşık 400 MB)
 const HISTORY_PIXELS = 100000000;
 // Tutamaç ve kenar yakalama toleransı ekrandaki piksel cinsinden; görüntü ölçeğine çevrilir
 const HIT_CSS_PIXELS = 8;
-// WebP kodlayıcısının kenar sınırı
-const WEBP_MAX = 16383;
 // Açılan görselin en büyük eni (tuval sınırı)
 const IMAGE_MAX = 32000;
 const ZOOM_MIN = 0.25;
@@ -50,13 +48,14 @@ const state = {
     tool: 'rect', color: CaptureSettings.DEFAULTS.editorColor, size: CaptureSettings.DEFAULTS.editorSize,
     base: null, items: [], selected: -1,
     drawing: null, cropRect: null, fillRect: null, hover: null,
-    past: [], future: [], id: null, mode: '', host: '', address: '', title: '', createdAt: 0,
+    past: [], future: [], id: null, mode: '', url: '', address: '', title: '', createdAt: 0,
     // version her değişiklikte artar (otomatik kayıt bununla izlenir); original yakalamanın özgün görüntüsüdür
     version: 0, original: null, editing: -1, zoom: null,
     // Yakalama sırasında bulunan hassas bilgilerin yerleri (bulanık öğe biçiminde); review: denetim açıkken seçili olanlar
     findings: [], originalFindings: [], review: null, focused: null
 };
 let textAnchor = null;
+let calloutTip = null;
 let settings = {};
 
 // Düğme ipuçları: çeviri adı ve kısayol harfi (örn. "Dikdörtgen (R)")
@@ -97,7 +96,7 @@ function setBase(bitmap) {
     canvas.height = bitmap.height;
     if (state.zoom !== null) canvas.style.width = `${Math.round(canvas.width * state.zoom)}px`;
     const info = document.getElementById('info');
-    info.textContent = [CaptureI18n.t(MODE_KEYS[state.mode] || 'captureTitle'), state.host, CaptureGeometry.dimensions(canvas.width, canvas.height)].filter(Boolean).join(' · ');
+    info.textContent = [CaptureI18n.t(MODE_KEYS[state.mode] || 'captureTitle'), CaptureGeometry.siteName(state.url), CaptureGeometry.dimensions(canvas.width, canvas.height)].filter(Boolean).join(' · ');
 }
 
 // Geri alma kaydı: öğeler, bulgular ve taban görüntü
@@ -146,9 +145,7 @@ function updateHistoryButtons() {
 // Görüntünün kendisi ve öğeler; seçim çerçevesi ve tutamaçlar dışarıda bırakılır. skip: düzenlenmekte olan metin.
 function drawScene(target, items, skip = -1) {
     target.drawImage(state.base, 0, 0);
-    items.forEach((item, i) => {
-        if (i !== skip) CaptureTools.paintItem(target, item);
-    });
+    CaptureExport.paintItems(target, items.filter((_, i) => i !== skip));
 }
 
 // Tam çizim: önbellek yeniden kurulur. Öğe ya da taban değişince çağrılır.
@@ -323,49 +320,9 @@ function paintCrop() {
     ctx.restore();
 }
 
-// Çıktının yerleşimi: açıksa altta adres ve tarih şeridi, çevresinde paylaşım çerçevesi. Tuval sınırını aşan uzun
-// görüntüde frame null kalır ve çerçeve eklenmez.
-function outputPlan() {
-    const time = new Date(state.createdAt).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' });
-    const measure = (text, font) => {
-        ctx.save();
-        ctx.font = font;
-        const { width } = ctx.measureText(text);
-        ctx.restore();
-        return width;
-    };
-    const stamp = settings.stamp ? CaptureTools.stampLayout(measure, canvas.width, state.address, time) : null;
-    const size = { width: canvas.width, height: canvas.height + (stamp ? stamp.height : 0) };
-    const frame = settings.frame === 'none' ? null : CaptureTools.frameLayout(size.width, size.height, settings.framePadding);
-    return { stamp, size, frame, width: (frame || size).width, height: (frame || size).height };
-}
-
-// image: işaretleriyle birlikte görüntü. scale 1'den küçükse önizlemedir.
-function paintOutput(target, plan, image, scale = 1) {
-    const draw = () => {
-        target.drawImage(image, 0, 0);
-        if (plan.stamp) CaptureTools.paintStamp(target, canvas.width, canvas.height, plan.stamp);
-    };
-    target.save();
-    target.scale(scale, scale);
-    if (plan.frame) CaptureTools.paintFrame(target, plan.size, plan.frame, settings.frame, draw, scale);
-    else draw();
-    target.restore();
-}
-
-// Kopyalanan ve indirilen görüntü
+// Kopyalanan ve indirilen görüntü: işaretler, açıksa adres şeridi ve çerçeve
 function exportCanvas() {
-    const flat = document.createElement('canvas');
-    flat.width = canvas.width;
-    flat.height = canvas.height;
-    drawScene(flat.getContext('2d'), state.items);
-    const plan = outputPlan();
-    if (!plan.stamp && !plan.frame) return flat;
-    const out = document.createElement('canvas');
-    out.width = plan.width;
-    out.height = plan.height;
-    paintOutput(out.getContext('2d'), plan, flat);
-    return out;
+    return CaptureExport.compose(state, settings);
 }
 
 function toImagePoint(event) {
@@ -429,13 +386,16 @@ function chooseSize(size) {
 }
 
 // Numara yarıçapı ve metin boyutu öğede saklanır; boyut değişince bunlar da yeniden hesaplanır
+// Metin taşıyan öğeler: düz metin ve konuşma balonu
+const hasText = (item) => Boolean(item) && (item.type === 'text' || item.type === 'callout');
+
 function applyToSelection(change) {
     const item = selectedItem();
     if (!item) return;
     snapshot();
     Object.assign(item, change);
     if (change.size && item.type === 'number') item.r = CaptureTools.radiusFor(canvas.width, item.size);
-    if (change.size && item.type === 'text') {
+    if (change.size && hasText(item)) {
         item.px = CaptureTools.fontFor(canvas.width, item.size);
         Object.assign(item, CaptureTools.measureText(ctx, item.text, item.px));
     }
@@ -443,11 +403,12 @@ function applyToSelection(change) {
 }
 
 // Metin girişi: yeni metin için tıklanan noktada, var olan metin (index) için onun yerinde, renginde ve boyutunda açılır.
-// Düzenlenen metin tuvalden gizlenir; giriş onun yerini alır.
-function openTextInput(point, index = -1) {
+// Düzenlenen metin tuvalden gizlenir; giriş onun yerini alır. tip: yeni konuşma balonunun gösterdiği nokta.
+function openTextInput(point, index = -1, tip = null) {
     const item = state.items[index];
     state.editing = item ? index : -1;
-    textAnchor = item ? { x: item.x1, y: item.y1 } : point;
+    calloutTip = tip;
+    textAnchor = !item ? point : item.type === 'callout' ? { x: item.x2, y: item.y2 } : { x: item.x1, y: item.y1 };
     const scale = canvas.getBoundingClientRect().width / canvas.width;
     const px = item ? item.px : CaptureTools.fontFor(canvas.width, state.size);
     const color = item ? item.color : state.color;
@@ -494,7 +455,9 @@ function closeTextInput(commit) {
     const px = CaptureTools.fontFor(canvas.width, state.size);
     const { w, h } = CaptureTools.measureText(ctx, text, px);
     snapshot();
-    state.items.push({ type: 'text', color: state.color, size: state.size, x1: textAnchor.x, y1: textAnchor.y, text, px, w, h });
+    const common = { color: state.color, size: state.size, text, px, w, h };
+    state.items.push(calloutTip ? { type: 'callout', ...common, x1: calloutTip.x, y1: calloutTip.y, x2: textAnchor.x, y2: textAnchor.y }
+        : { type: 'text', ...common, x1: textAnchor.x, y1: textAnchor.y });
     render();
 }
 
@@ -668,6 +631,11 @@ function endDrawing() {
         // Yanlışlıkla tıklamada çok küçük işaret oluşmasın
         const minLength = Math.max(6, canvas.width / 200);
         if (Math.hypot(item.x2 - item.x1, item.y2 - item.y1) < minLength) return render();
+        // Balonun yazısı bırakılan yerde sorulur; yazı girilmezse balon eklenmez
+        if (item.type === 'callout') {
+            render();
+            return openTextInput({ x: item.x2, y: item.y2 }, -1, { x: item.x1, y: item.y1 });
+        }
         snapshot();
         state.items.push(item);
     }
@@ -702,7 +670,7 @@ function onPointerDown(event) {
         // Açık bir metin varsa önce eklenir; var olan metnin üstüne tıklanırsa o düzenlenir, yoksa yeni giriş açılır
         closeTextInput(true);
         const index = CaptureGeometry.hitItem(state.items, point, tolerance);
-        return openTextInput(point, state.items[index] && state.items[index].type === 'text' ? index : -1);
+        return openTextInput(point, hasText(state.items[index]) ? index : -1);
     }
     if (state.tool === 'number') {
         snapshot();
@@ -755,8 +723,8 @@ function onPointerMove(event) {
     }
     if (drawing.mode === 'create') {
         let { x, y } = point;
-        // Shift ile elips tam daire olur
-        if (drawing.item.type === 'ellipse' && event.shiftKey) {
+        // Büyüteç her zaman, elips Shift ile tam daire olur
+        if (drawing.item.type === 'magnifier' || (drawing.item.type === 'ellipse' && event.shiftKey)) {
             const d = Math.max(Math.abs(x - drawing.item.x1), Math.abs(y - drawing.item.y1));
             x = drawing.item.x1 + Math.sign(x - drawing.item.x1 || 1) * d;
             y = drawing.item.y1 + Math.sign(y - drawing.item.y1 || 1) * d;
@@ -907,54 +875,9 @@ function nudgeSelected(dx, dy) {
     render();
 }
 
-function toBlob(format, source) {
-    return new Promise((resolve, reject) => {
-        source.toBlob(
-            (blob) => (blob ? resolve(blob) : reject(new Error(CaptureI18n.t('imageFailed')))),
-            format.mime,
-            settings.quality
-        );
-    });
-}
-
-// Satırın bölme maliyetini veren işlev (CapturePdf.rowCost); pikseller öbek öbek okunur
-function rowCostReader(source) {
-    const ROWS = 256;
-    const { width } = source;
-    const sctx = source.getContext('2d');
-    let from = 0;
-    let pixels = null;
-    return (y) => {
-        if (!pixels || y - 1 < from || y >= from + ROWS) {
-            from = Math.max(0, y - ROWS + 1);
-            pixels = new Uint32Array(sctx.getImageData(0, from, width, ROWS).data.buffer);
-        }
-        return CapturePdf.rowCost(pixels, width, y - from);
-    };
-}
-
-// Uzun görüntü A4 sayfalara bölünür; her sayfa ayarlardaki kalitede JPEG'dir
-async function toPdf(source) {
-    const page = document.createElement('canvas');
-    page.width = source.width;
-    const pages = [];
-    for (const { y, height } of CapturePdf.planPages(source.width, source.height, rowCostReader(source))) {
-        page.height = height;
-        const pctx = page.getContext('2d');
-        // JPEG saydamlık taşımaz; saydam yer siyah değil beyaz olur
-        pctx.fillStyle = '#ffffff';
-        pctx.fillRect(0, 0, page.width, height);
-        pctx.drawImage(source, 0, -y);
-        const blob = await new Promise((resolve) => page.toBlob(resolve, 'image/jpeg', settings.quality));
-        if (!blob) throw new Error(CaptureI18n.t('imageFailed'));
-        pages.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), width: page.width, height });
-    }
-    return new Blob([CapturePdf.build(pages)], { type: FORMATS.pdf.mime });
-}
-
 async function copy() {
     try {
-        const blob = await toBlob(FORMATS.png, exportCanvas());
+        const blob = await CaptureExport.encode(exportCanvas(), FORMATS.png.mime);
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
         setStatus(CaptureI18n.t('copied'));
     } catch (error) {
@@ -965,22 +888,17 @@ async function copy() {
 // İndirme kimliği geçmiş kaydına yazılır; ayarlardaki "Klasörde göster" dosyayı bununla bulur
 async function download() {
     const format = FORMATS[document.getElementById('format').value];
-    // Çıktı tuvali büyüktür: taban görüntü zaten sığmıyorsa hiç hazırlanmaz; eklenen şerit ayrıca denetlenir
-    const tooLarge = ({ width, height }) => format.ext === 'webp' && (width > WEBP_MAX || height > WEBP_MAX);
-    const source = tooLarge(canvas) ? canvas : exportCanvas();
-    if (tooLarge(source)) return setStatus(CaptureI18n.t('webpTooLarge', { px: WEBP_MAX }));
-    const name = CaptureGeometry.fileName(settings.nameTemplate, state.mode || 'capture', new Date(), format.ext,
-        { site: state.host, title: state.title });
-    const url = URL.createObjectURL(await (format === FORMATS.pdf ? toPdf(source) : toBlob(format, source)));
+    // Çıktı tuvali büyüktür: taban görüntü zaten sığmıyorsa hiç hazırlanmaz; eklenen şerit ve çerçeve ayrıca denetlenir
+    const source = CaptureExport.tooLarge(format, canvas) ? canvas : exportCanvas();
+    if (CaptureExport.tooLarge(format, source)) return setStatus(CaptureI18n.t('webpTooLarge', { px: CaptureExport.WEBP_MAX }));
+    const name = CaptureExport.fileName(settings.nameTemplate, { mode: state.mode, url: state.url, title: state.title }, new Date(), format);
+    const file = await CaptureExport.toFile(source, format, settings.quality);
     try {
-        const downloadId = await chrome.downloads.download({ url, filename: name, conflictAction: 'uniquify' });
+        const downloadId = await CaptureExport.save(file, name);
         await CaptureStore.update(state.id, { downloadId });
         setStatus(CaptureI18n.t('downloaded', { name }));
     } catch (error) {
         setStatus(CaptureI18n.t('downloadFailed', { error: error.message }));
-    } finally {
-        // İndirme başladıktan sonra Chrome görüntüyü kendi tutar; adres serbest bırakılabilir
-        URL.revokeObjectURL(url);
     }
 }
 
@@ -1010,14 +928,14 @@ function showFrame() {
     document.querySelectorAll('[data-frame]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.frame === settings.frame)));
     markActive(document.querySelectorAll('[data-padding]'), document.querySelector(`[data-padding="${settings.framePadding}"]`));
     if (!frameDialog.open) return;
-    const plan = outputPlan();
+    const plan = CaptureExport.plan(state, settings);
     const preview = document.getElementById('framePreview');
     const k = Math.min(320 / plan.width, 240 / plan.height, 1);
     preview.width = Math.max(1, Math.round(plan.width * k));
     preview.height = Math.max(1, Math.round(plan.height * k));
     const pctx = preview.getContext('2d');
     pctx.imageSmoothingQuality = 'high';
-    paintOutput(pctx, plan, scene, k);
+    CaptureExport.paint(pctx, plan, scene, k);
     document.getElementById('frameNote').textContent = on && !plan.frame ? CaptureI18n.t('frameTooLarge') : '';
 }
 
@@ -1216,7 +1134,7 @@ window.addEventListener('resize', updateZoomLabel);
 canvas.addEventListener('dblclick', (event) => {
     if (state.tool !== 'select') return;
     const index = CaptureGeometry.hitItem(state.items, toImagePoint(event), hitTolerance());
-    if (state.items[index] && state.items[index].type === 'text') openTextInput(null, index);
+    if (hasText(state.items[index])) openTextInput(null, index);
 });
 // Sekme gizlenince bekleyen kayıt hemen yazılır; kapanırken kayıt sürüyorsa uyarılır
 document.addEventListener('visibilitychange', () => {
@@ -1228,6 +1146,18 @@ window.addEventListener('beforeunload', (event) => {
     event.preventDefault();
     event.returnValue = '';
 });
+
+// Ayardaki "yakaladıktan sonra" işi. Adresten silinir: sayfa yenilenince ya da geçmişten açılınca yinelenmez.
+async function runAfterCapture(then) {
+    if (!then) return;
+    history.replaceState(null, '', `?id=${state.id}`);
+    await document.fonts.ready;
+    if (then === 'download') return download();
+    if (then !== 'copy') return;
+    // Chrome panoya yalnız odaktaki sayfanın yazmasına izin verir
+    if (!document.hasFocus()) await new Promise((resolve) => window.addEventListener('focus', resolve, { once: true }));
+    await copy();
+}
 
 async function init() {
     await CaptureI18n.load();
@@ -1261,7 +1191,7 @@ async function init() {
     const meta = await CaptureStore.getMeta(id);
     state.mode = meta ? meta.mode : '';
     const sourceUrl = meta && meta.url ? meta.url : '';
-    state.host = CaptureGeometry.siteName(sourceUrl);
+    state.url = sourceUrl;
     state.address = CaptureGeometry.stampAddress(sourceUrl);
     state.createdAt = meta ? meta.createdAt : Date.now();
     state.title = meta && meta.title ? meta.title : '';
@@ -1279,6 +1209,7 @@ async function init() {
     if (meta && meta.truncated) setStatus(CaptureI18n.t('truncated', { px: state.original.height }));
     setTool(state.tool);
     updateHistoryButtons();
+    await runAfterCapture(query.get('then'));
 }
 
 init().catch((error) => setStatus(CaptureI18n.t('openFailed', { error: error.message })));

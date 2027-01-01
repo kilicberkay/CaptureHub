@@ -9,7 +9,7 @@ designed so that your captures stay on your device.
   analytics, telemetry, crash reporting, or accounts.
 - **Keeps captures locally.** Each screenshot you take is stored in the extension's IndexedDB storage in your
   browser profile, so the editor and the history can open it again. The history keeps the number of captures you
-  choose (10, 30 or 100); older captures are deleted automatically. You can delete captures from the history
+  choose (10, 30 or 100); older captures are deleted automatically, except the ones you star. You can delete captures from the history
   page at any time, and removing the extension deletes all of them.
 - **Opens images you choose.** An image you paste, drop or select is stored in the same local history, with its file name
   as the title. It is not uploaded. If you turn on **Address and date**, the site and path of the captured page and the

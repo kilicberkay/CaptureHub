@@ -71,6 +71,13 @@ export async function startEnv() {
         // Yeni açılan sekme (düzenleyici) aktif olur; komutların doğru sekmeye gitmesi için test sayfası öne alınır
         focus: (page) => cdp.send('Target.activateTarget', { targetId: page.targetId }).then(() => wait(200)),
         openExtensionPage: (path) => PageSession.open(cdp, `chrome-extension://${extId}/${path}`),
+        // Uzantının kendi açtığı sekmeye (ör. yakalama sonrası düzenleyici) bağlanır
+        attach: async (part) => {
+            const { targetInfos } = await cdp.send('Target.getTargets');
+            const { targetId, url } = targetInfos.find((target) => target.type === 'page' && target.url.includes(part));
+            const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+            return new PageSession(cdp, sessionId, targetId, url);
+        },
         close: async () => {
             cdp.close();
             srv.close();
