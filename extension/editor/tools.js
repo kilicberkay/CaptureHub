@@ -236,24 +236,26 @@ var CaptureTools = (() => {
         return fits ? total : null;
     }
 
-    function paintFrame(ctx, image, layout, name) {
+    // size: çerçevelenen görüntünün boyu, draw: onu (0, 0) noktasına çizen işlev. scale: bağlamın ölçeği; gölge ölçeklenmez.
+    function paintFrame(ctx, size, layout, name, draw, scale = 1) {
         const { pad, radius, width, height } = layout;
         const fill = ctx.createLinearGradient(0, 0, width, height);
         FRAME_COLORS[name].forEach((color, i) => fill.addColorStop(i, color));
         ctx.fillStyle = fill;
         ctx.fillRect(0, 0, width, height);
         const box = new Path2D();
-        box.roundRect(pad, pad, image.width, image.height, radius);
+        box.roundRect(pad, pad, size.width, size.height, radius);
         ctx.save();
         ctx.shadowColor = 'rgba(9, 9, 11, 0.35)';
-        ctx.shadowBlur = pad * 0.5;
-        ctx.shadowOffsetY = pad * 0.15;
+        ctx.shadowBlur = pad * 0.5 * scale;
+        ctx.shadowOffsetY = pad * 0.15 * scale;
         ctx.fillStyle = '#ffffff';
         ctx.fill(box);
         ctx.restore();
         ctx.save();
         ctx.clip(box);
-        ctx.drawImage(image, pad, pad);
+        ctx.translate(pad, pad);
+        draw();
         ctx.restore();
     }
 

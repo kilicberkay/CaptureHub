@@ -560,7 +560,10 @@ async function pageView(tabId) {
         target: { tabId },
         func: () => {
             const root = document.scrollingElement || document.documentElement;
+            // Sağdan sola sayfada taşan kısım solda, eksi koordinattadır
+            const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
             return {
+                left: rtl ? root.clientWidth - root.scrollWidth : 0,
                 innerWidth: window.innerWidth, innerHeight: window.innerHeight, scrollX: window.scrollX, scrollY: window.scrollY,
                 pageWidth: Math.max(window.innerWidth, root.scrollWidth), pageHeight: Math.max(window.innerHeight, root.scrollHeight)
             };
@@ -681,10 +684,13 @@ async function repeatRegion(tab) {
     const { lastRegion } = await chrome.storage.local.get('lastRegion');
     if (!lastRegion) throw new Error('errNoRegion');
     const view = await pageView(tab.id);
-    const rect = CaptureGeometry.clampRect(lastRegion, view.pageWidth, view.pageHeight);
+    const clamped = CaptureGeometry.clampRect({ ...lastRegion, x: lastRegion.x - view.left }, view.pageWidth, view.pageHeight);
+    const rect = { ...clamped, x: clamped.x + view.left };
+    // Yatayda ekranın dışında kalan bölge kaydırılarak alınır
+    const wide = rect.x < view.scrollX || rect.x + rect.width > view.scrollX + view.innerWidth;
     if (rect.width < 4 || rect.height < 4) throw new Error('errNoRegion');
     return finishRegion({ tab }, {
-        mode: 'region', rect, container: null, wide: false,
+        mode: 'region', rect, container: null, wide,
         scroll: { x: view.scrollX, y: view.scrollY }, viewport: { width: view.innerWidth, height: view.innerHeight }
     });
 }

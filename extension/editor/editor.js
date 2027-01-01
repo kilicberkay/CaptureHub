@@ -54,7 +54,7 @@ const state = {
     // version her değişiklikte artar (otomatik kayıt bununla izlenir); original yakalamanın özgün görüntüsüdür
     version: 0, original: null, editing: -1, zoom: null,
     // Yakalama sırasında bulunan hassas bilgilerin yerleri (bulanık öğe biçiminde); review: denetim açıkken seçili olanlar
-    findings: [], originalFindings: [], review: null
+    findings: [], originalFindings: [], review: null, focused: null
 };
 let textAnchor = null;
 let settings = {};
@@ -213,6 +213,9 @@ function paintReview() {
         ctx.fillStyle = HEAL_PREVIEW;
         if (on) ctx.fillRect(b.x, b.y, b.width, b.height);
         ctx.strokeRect(b.x, b.y, b.width, b.height);
+        if (finding !== state.focused) continue;
+        ctx.setLineDash([]);
+        ctx.strokeRect(b.x - ctx.lineWidth * 2, b.y - ctx.lineWidth * 2, b.width + ctx.lineWidth * 4, b.height + ctx.lineWidth * 4);
     }
     ctx.restore();
 }
@@ -231,6 +234,7 @@ function startReview() {
     setTool('select');
     state.selected = -1;
     state.review = new Set(CaptureTools.uncovered(state.findings, state.items));
+    listFindings();
     render();
     setStatus(CaptureI18n.t('findHint'));
 }
@@ -238,16 +242,45 @@ function startReview() {
 function endReview() {
     if (!state.review) return;
     state.review = null;
+    state.focused = null;
+    document.getElementById('reviewList').replaceChildren();
     setStatus('');
+}
+
+// Klavye ve ekran okuyucu için: her bulgunun onay kutusu. Odaklanan bulgu görünüme kaydırılır.
+const KIND_KEYS = { email: 'kindEmail', phone: 'kindPhone', card: 'kindCard' };
+function listFindings() {
+    const rows = [...state.review].map((finding, i) => {
+        const label = document.createElement('label');
+        label.className = 'review-item';
+        const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: true });
+        box.addEventListener('change', () => setFinding(finding, box.checked));
+        box.addEventListener('focus', () => {
+            const scale = currentScale();
+            const b = CaptureGeometry.itemBounds(finding);
+            stage.scrollTo({ left: b.x * scale - stage.clientWidth / 2, top: b.y * scale - stage.clientHeight / 2 });
+            state.focused = finding;
+            renderOverlay();
+        });
+        label.append(box, ` ${CaptureI18n.t(KIND_KEYS[finding.kind] || 'kindEmail')} ${i + 1}`);
+        label.finding = finding;
+        return label;
+    });
+    document.getElementById('reviewList').replaceChildren(...rows);
+}
+
+function setFinding(finding, on) {
+    if (on) state.review.add(finding);
+    else state.review.delete(finding);
+    for (const row of document.getElementById('reviewList').children) if (row.finding === finding) row.firstChild.checked = on;
+    render();
 }
 
 // Noktadaki bulguyu listeye ekler ya da çıkarır
 function toggleFinding(point) {
     const open = CaptureTools.uncovered(state.findings, state.items);
     const finding = open[CaptureGeometry.hitItem(open, point, hitTolerance())];
-    if (!finding) return;
-    if (!state.review.delete(finding)) state.review.add(finding);
-    render();
+    if (finding) setFinding(finding, !state.review.has(finding));
 }
 
 function applyReview() {
@@ -290,28 +323,49 @@ function paintCrop() {
     ctx.restore();
 }
 
-// Dışa aktarılan görüntü: yalnız görüntü ve öğeler (seçim çerçevesi yok); açıksa altta adres ve tarih şeridi
-// ve çevresinde paylaşım çerçevesi (tuval sınırını aşan uzun görüntüde çerçeve eklenmez)
-function exportCanvas() {
-    const out = document.createElement('canvas');
-    const octx = out.getContext('2d');
+// Çıktının yerleşimi: açıksa altta adres ve tarih şeridi, çevresinde paylaşım çerçevesi. Tuval sınırını aşan uzun
+// görüntüde frame null kalır ve çerçeve eklenmez.
+function outputPlan() {
     const time = new Date(state.createdAt).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' });
-    const stamp = settings.stamp ? CaptureTools.stampLayout((text, font) => {
-        octx.font = font;
-        return octx.measureText(text).width;
-    }, canvas.width, state.address, time) : null;
-    out.width = canvas.width;
-    out.height = canvas.height + (stamp ? stamp.height : 0);
-    drawScene(octx, state.items);
-    if (stamp) CaptureTools.paintStamp(octx, canvas.width, canvas.height, stamp);
-    if (settings.frame === 'none') return out;
-    const layout = CaptureTools.frameLayout(out.width, out.height, settings.framePadding);
-    if (!layout) return out;
-    const framed = document.createElement('canvas');
-    framed.width = layout.width;
-    framed.height = layout.height;
-    CaptureTools.paintFrame(framed.getContext('2d'), out, layout, settings.frame);
-    return framed;
+    const measure = (text, font) => {
+        ctx.save();
+        ctx.font = font;
+        const { width } = ctx.measureText(text);
+        ctx.restore();
+        return width;
+    };
+    const stamp = settings.stamp ? CaptureTools.stampLayout(measure, canvas.width, state.address, time) : null;
+    const size = { width: canvas.width, height: canvas.height + (stamp ? stamp.height : 0) };
+    const frame = settings.frame === 'none' ? null : CaptureTools.frameLayout(size.width, size.height, settings.framePadding);
+    return { stamp, size, frame, width: (frame || size).width, height: (frame || size).height };
+}
+
+// image: işaretleriyle birlikte görüntü. scale 1'den küçükse önizlemedir.
+function paintOutput(target, plan, image, scale = 1) {
+    const draw = () => {
+        target.drawImage(image, 0, 0);
+        if (plan.stamp) CaptureTools.paintStamp(target, canvas.width, canvas.height, plan.stamp);
+    };
+    target.save();
+    target.scale(scale, scale);
+    if (plan.frame) CaptureTools.paintFrame(target, plan.size, plan.frame, settings.frame, draw, scale);
+    else draw();
+    target.restore();
+}
+
+// Kopyalanan ve indirilen görüntü
+function exportCanvas() {
+    const flat = document.createElement('canvas');
+    flat.width = canvas.width;
+    flat.height = canvas.height;
+    drawScene(flat.getContext('2d'), state.items);
+    const plan = outputPlan();
+    if (!plan.stamp && !plan.frame) return flat;
+    const out = document.createElement('canvas');
+    out.width = plan.width;
+    out.height = plan.height;
+    paintOutput(out.getContext('2d'), plan, flat);
+    return out;
 }
 
 function toImagePoint(event) {
@@ -532,6 +586,7 @@ function revertToOriginal() {
     state.selected = -1;
     setBase(state.original);
     state.findings = state.originalFindings;
+    endReview();
     render();
 }
 
@@ -955,16 +1010,15 @@ function showFrame() {
     document.querySelectorAll('[data-frame]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.frame === settings.frame)));
     markActive(document.querySelectorAll('[data-padding]'), document.querySelector(`[data-padding="${settings.framePadding}"]`));
     if (!frameDialog.open) return;
-    const out = exportCanvas();
+    const plan = outputPlan();
     const preview = document.getElementById('framePreview');
-    const k = Math.min(320 / out.width, 240 / out.height, 1);
-    preview.width = Math.max(1, Math.round(out.width * k));
-    preview.height = Math.max(1, Math.round(out.height * k));
+    const k = Math.min(320 / plan.width, 240 / plan.height, 1);
+    preview.width = Math.max(1, Math.round(plan.width * k));
+    preview.height = Math.max(1, Math.round(plan.height * k));
     const pctx = preview.getContext('2d');
     pctx.imageSmoothingQuality = 'high';
-    pctx.drawImage(out, 0, 0, preview.width, preview.height);
-    const skipped = on && !CaptureTools.frameLayout(canvas.width, canvas.height, settings.framePadding);
-    document.getElementById('frameNote').textContent = skipped ? CaptureI18n.t('frameTooLarge') : '';
+    paintOutput(pctx, plan, scene, k);
+    document.getElementById('frameNote').textContent = on && !plan.frame ? CaptureI18n.t('frameTooLarge') : '';
 }
 
 async function setFrame(patch) {
@@ -1072,7 +1126,7 @@ window.addEventListener('keydown', (event) => {
     // Görüntü açılmadan kısayolların işi yoktur
     if (!state.base) return;
     // Yazı alanlarında ve seçim kutusunda harfler araç değiştirmez
-    if (event.target === textInput || event.target.matches('input, select')) return;
+    if (event.target === textInput || event.target.matches('input:not(.review-item input), select')) return;
     const mod = event.ctrlKey || event.metaKey;
     const key = event.key.toLowerCase();
     const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -1219,7 +1273,7 @@ async function init() {
     // Eski kayıtlarda ref yoktur: şimdiki görünüm korunur
     state.items = (edits && edits.items ? edits.items : []).map((item) => ({ ref: canvas.width, ...item }));
     state.originalFindings = ((meta && meta.found) || [])
-        .map((f) => ({ type: 'blur', x1: f.x, y1: f.y, x2: f.x + f.width, y2: f.y + f.height }));
+        .map((f) => ({ type: 'blur', kind: f.kind, x1: f.x, y1: f.y, x2: f.x + f.width, y2: f.y + f.height }));
     state.findings = (edits && edits.findings) || state.originalFindings;
     document.getElementById('info').title = state.title ? `${state.title}\n${sourceUrl}` : sourceUrl;
     if (meta && meta.truncated) setStatus(CaptureI18n.t('truncated', { px: state.original.height }));

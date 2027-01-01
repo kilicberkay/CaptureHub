@@ -584,9 +584,13 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
     it('düzenleyici: paylaşım çerçevesi çıktıya arka plan ve boşluk ekler, köşeler yuvarlanır', async () => {
         const meta = await latest();
         const editor = await openEditor(meta.id);
+        // Önizleme tam boy çıktı hazırlamaz
+        await editor.eval('globalThis.realExport = exportCanvas; exportCanvas = () => { throw new Error("tam boy"); }; 0');
         await editor.eval('document.getElementById("frameOpen").click()');
         await editor.eval('document.querySelector("[data-frame=ocean]").click()');
         await editor.eval('document.querySelector("[data-padding=l]").click()');
+        assert.ok(await editor.eval('document.getElementById("framePreview").width') <= 320);
+        await editor.eval('exportCanvas = realExport; 0');
         const out = await editor.eval(`(() => {
             const c = exportCanvas();
             const at = (x, y) => Array.from(c.getContext('2d').getImageData(x, y, 1, 1).data);

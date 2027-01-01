@@ -287,7 +287,13 @@ describe('CaptureHub sayfa düzenleri', { skip: SKIP, timeout: 300000 }, () => {
         const editor = await env.openExtensionPage(`editor/editor.html?id=${id}`);
         await editor.waitFor('!document.getElementById("findPrivate").hidden', 8000);
         await editor.eval('document.getElementById("findPrivate").click()');
-        // Biri listeden çıkarılır
+        // Biri klavyeyle listeden çıkarılır, tuvalden geri eklenir ve yeniden çıkarılır
+        const boxes = 'document.querySelectorAll("#reviewList input")';
+        assert.equal(await editor.eval(`${boxes}.length`), 4);
+        await editor.eval(`[...${boxes}][state.findings.findIndex((f) => f.kind === 'phone')].click()`);
+        assert.equal(await editor.eval('state.review.size'), 3);
+        await editor.eval('toggleFinding({ x: 20, y: 910 })');
+        assert.equal(await editor.eval(`[...${boxes}].every((box) => box.checked)`), true);
         await editor.eval('toggleFinding({ x: 20, y: 910 })');
         await editor.eval('document.getElementById("reviewApply").click()');
         assert.deepEqual(await editor.eval('state.items.map((item) => item.type)'), ['blur', 'blur', 'blur']);
@@ -311,7 +317,8 @@ describe('CaptureHub sayfa düzenleri', { skip: SKIP, timeout: 300000 }, () => {
         await editor.waitFor('!document.getElementById("findPrivate").hidden', 8000);
         await editor.eval('rotate()');
         assert.ok(await editor.eval('CaptureGeometry.itemBounds(state.findings[0]).height > 150'));
-        await editor.eval('window.confirm = () => true; revertToOriginal()');
+        await editor.eval('startReview(); window.confirm = () => true; revertToOriginal()');
+        assert.equal(await editor.eval('state.review'), null, 'eski yerlerle denetim sürmez');
         assert.ok(await editor.eval('CaptureGeometry.itemBounds(state.findings[0]).width > 150'), 'orijinale dönünce bulgular da döner');
         await editor.close();
         await page.close();
@@ -333,6 +340,24 @@ describe('CaptureHub sayfa düzenleri', { skip: SKIP, timeout: 300000 }, () => {
         const again = await latest();
         assert.deepEqual([again.id, again.width, again.height, again.mode], [id, first.width, first.height, 'region']);
         assert.deepEqual(await column(id, 50), await column(first.id, 50));
+        await page.close();
+    });
+
+    it('son bölge: yatay kaydırılmış ve sağdan sola sayfada, ekranın dışında kalsa da aynı alan alınır', async () => {
+        const page = await open('layouts.html?case=wideRtl');
+        await page.eval('scrollTo(-720, 0)');
+        await wait(200);
+        const before = await count();
+        await pressAltShift(env, page, 'S');
+        await drag(env, page, { x: 700, y: 100 }, { x: 900, y: 200 });
+        const first = await waitForNew(before);
+        await env.focus(page);
+        await page.eval('scrollTo(0, 0)');
+        await wait(200);
+        const { id } = await env.swEval('runCapture("repeat")');
+        const again = await latest();
+        assert.deepEqual([again.width, again.height], [first.width, first.height]);
+        assert.deepEqual([(await column(id, 50))[0][2], (await column(id, 150))[0][2]], ['800080', '008080']);
         await page.close();
     });
 

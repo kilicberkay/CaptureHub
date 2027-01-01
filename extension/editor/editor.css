@@ -298,3 +298,20 @@ select#format {
     border-radius: 8px;
     cursor: default;
 }
+
+.review-list {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    max-height: 64px;
+    overflow-y: auto;
+    font-size: 12px;
+}
+
+.review-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.review-item input { accent-color: #c2185b; }
