@@ -80,14 +80,15 @@ var CaptureGeometry = (() => {
     }
 
     // Öğeyi içeren en yakın dikey kaydırılabilir alan (from'un kendisi dahil); sayfanın kendisi kayıyorsa null.
-    // Sabit (fixed) öğe dışındaki alanla birlikte kaymaz.
-    function scrollerOf(from) {
+    // Sabit (fixed) öğe dışındaki alanla birlikte kaymaz. sideways: yatay kayan alan aranır.
+    function scrollerOf(from, sideways = false) {
         const root = document.documentElement;
         for (let el = from; el && el !== root; el = el.assignedSlot || el.parentElement || el.getRootNode().host) {
-            const { overflowY, position } = getComputedStyle(el);
+            const { overflowX, overflowY, position } = getComputedStyle(el);
+            const range = sideways ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight;
             // html'de overflow yoksa body'nin taşması pencereye aittir
             const isViewport = el === document.scrollingElement || (el === document.body && getComputedStyle(root).overflowY === 'visible');
-            if (!isViewport && /(auto|scroll)/.test(overflowY) && el.scrollHeight - el.clientHeight > 1) return el;
+            if (!isViewport && /(auto|scroll)/.test(sideways ? overflowX : overflowY) && range > 1) return el;
             if (position === 'fixed') return null;
         }
         return null;

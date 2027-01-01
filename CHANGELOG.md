@@ -3,6 +3,15 @@
 All notable changes to CaptureHub are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.4.1] - 2027-01-01
+
+### Fixed
+- Full page capture no longer loses content under headers that shrink, or become fixed, while the page scrolls.
+- An element wider than the window, or wider than the scrolling area around it (such as a wide table), is captured at full width.
+- Web apps whose content area also scrolls sideways are captured at full width.
+- Pages that show their content in an embedded frame from the same site are captured in full.
+- Content that fades in when it scrolls into view is no longer captured half transparent.
+
 ## [1.4.0] - 2027-01-01
 
 ### Added

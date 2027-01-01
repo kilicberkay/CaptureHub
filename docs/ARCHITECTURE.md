@@ -55,6 +55,11 @@ flowchart LR
 - When part of a selected element or region is hidden inside a scrolling area, `select.js` leaves that area in
   `window.__capturehubScroller` and sends the rectangle in its coordinates; `captureFullPage` then scrolls only that area.
 - Pages wider than the window are captured in columns for each row. Overflow up to 5% is ignored.
+  A scrolling area or a selected element that is wider than the view is captured the same way.
+- Before the first slice, `recordLayout` stores the position and height of elements in the page flow. A header that
+  shrinks or becomes fixed while scrolling gets them back, so the content below it does not move between slices.
+- A same-origin frame that fills the page can be the scrolling area (`state.frame`, `state.offset`).
+- Each slice waits for short transitions and animations to end (`waitForAnimations`, at most 1.2 s).
 - Incognito captures are saved with `private: true`: `list` skips them and `tabs.onRemoved` deletes them.
 - One capture runs at a time (`exclusive`), and `captureVisible` checks before and after each shot that the tab is still
   active; otherwise the capture is cancelled.

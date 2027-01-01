@@ -71,7 +71,8 @@
 
     // Katman kalktıktan sonra, bir kare boyandıktan sonra yakalama istenir; yoksa karartma görüntüye girebilir.
     // pageRect sayfa koordinatındadır (DOMRect değil, düz nesne). scroller: seçimin gizli kısmı bu alanda kaydırılarak alınır.
-    function finish(pageRect, scroller = null) {
+    // wide: seçim yatay da taşar; taşan kısım sağa kaydırılarak alınır.
+    function finish(pageRect, scroller = null, wide = false) {
         cleanup();
         window.__capturehubScroller = scroller;
         const container = scroller && inScroller(scroller, pageRect);
@@ -82,6 +83,7 @@
                 mode: elementMode ? 'element' : 'region',
                 rect: container ? { ...pageRect, height: container.height } : pageRect,
                 container,
+                wide,
                 scroll: { x: window.scrollX, y: window.scrollY },
                 viewport: { width: window.innerWidth, height: window.innerHeight }
             }).catch(() => {});
@@ -93,17 +95,29 @@
         const box = scroller.getBoundingClientRect();
         const y = rect.y - window.scrollY - box.top - scroller.clientTop + scroller.scrollTop;
         const top = Math.max(0, y);
-        return { x: rect.x - window.scrollX - box.left - scroller.clientLeft, y: top, width: rect.width, height: rect.height - (top - y) };
+        return { x: rect.x - window.scrollX - box.left - scroller.clientLeft + scroller.scrollLeft, y: top, width: rect.width, height: rect.height - (top - y) };
     }
 
     // Öğenin bir kısmı kendi içinde kayan bir alanda gizliyse o alan verilir
     function finishElement(el) {
         const rect = toPage(el.getBoundingClientRect());
-        const scroller = getComputedStyle(el).position === 'fixed' ? null
-            : CaptureGeometry.scrollerOf(el.assignedSlot || el.parentElement || el.getRootNode().host);
-        const inside = scroller && inScroller(scroller, rect);
-        const hidden = inside && (inside.y < scroller.scrollTop - 1 || inside.y + inside.height > scroller.scrollTop + scroller.clientHeight + 1);
-        finish(rect, hidden ? scroller : null);
+        if (getComputedStyle(el).position === 'fixed') return finish(rect);
+        const from = el.assignedSlot || el.parentElement || el.getRootNode().host;
+        const wider = (area, x) => area.scrollWidth - area.clientWidth > 1
+            && (x < area.scrollLeft - 1 || x + rect.width > area.scrollLeft + area.clientWidth + 1);
+        const scroller = CaptureGeometry.scrollerOf(from);
+        if (scroller) {
+            const inside = inScroller(scroller, rect);
+            const wide = wider(scroller, inside.x);
+            const hidden = inside.y < scroller.scrollTop - 1 || inside.y + inside.height > scroller.scrollTop + scroller.clientHeight + 1;
+            if (hidden || wide) return finish(rect, scroller, wide);
+        }
+        // Yalnız yatay kayan alan (ör. geniş tablo). Ekrandan uzunsa öğe, boyu tam alınabilsin diye sayfayla kaydırılır.
+        const sideways = CaptureGeometry.scrollerOf(from, true);
+        if (sideways && sideways.clientHeight <= window.innerHeight && wider(sideways, inScroller(sideways, rect).x)) {
+            return finish(rect, sideways, true);
+        }
+        finish(rect, null, wider(document.scrollingElement || document.documentElement, rect.x));
     }
 
     function toPage(rect) {

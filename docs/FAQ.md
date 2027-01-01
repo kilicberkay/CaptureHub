@@ -14,6 +14,11 @@ them at `chrome://extensions/shortcuts`. Version 1.3.0 changed the region
 shortcut from Alt+Shift+R to Alt+Shift+S, because current Chromium versions do not assign the old one. If you loaded an earlier version unpacked, remove it and load it again to
 get the defaults (Alt+Shift+V, Alt+Shift+F, Alt+Shift+S, Alt+Shift+E).
 
+## Why is only the visible part of an embedded frame captured?
+
+CaptureHub captures a frame in full when it comes from the same site as the page. Chrome does not let it scroll frames
+from other sites, because CaptureHub asks for access only to the page you capture.
+
 ## Why is a full page capture cut off at the bottom?
 
 Very long pages are cut at 32,000 pixels (less for very wide images), because larger images are slow to edit and

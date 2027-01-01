@@ -13,6 +13,8 @@ describe('CaptureHub sayfa düzenleri', { skip: SKIP, timeout: 300000 }, () => {
 
     before(async () => {
         env = await startEnv();
+        // Testler kayıt sayar; varsayılan sınır (30) dolunca sayı artmaz
+        await env.swEval('chrome.storage.local.set({ historyLimit: 100 })');
     });
     after(async () => {
         if (env) await env.close();
@@ -149,6 +151,68 @@ describe('CaptureHub sayfa düzenleri', { skip: SKIP, timeout: 300000 }, () => {
         assert.equal((await latest()).width, 2000);
         assert.deepEqual(rtl.runs, [[0, 900, '800080']]);
         assert.deepEqual(await column(rtl.id, 810), [[0, 900, '008080']]);
+    });
+
+    it('kaydırınca küçülen ya da sabitlenen başlık: içerik eksilmez, başlık bir kez görünür', async () => {
+        assert.deepEqual((await full('layouts.html?case=shrink')).runs, [[0, 120, '111111'], ...bandsFrom(120)]);
+        assert.deepEqual((await full('layouts.html?case=detach')).runs, [[0, 100, '111111'], ...bandsFrom(100)]);
+    });
+
+    it('her görünüşte beliren içerik yarı saydam alınmaz', async () => {
+        assert.deepEqual((await full('layouts.html?case=fade')).runs, bandsFrom(0));
+    });
+
+    it('sayfayı kaplayan aynı kaynaklı iframe tam boyuyla alınır', async () => {
+        const { runs } = await full('layouts.html?case=frame');
+        assert.deepEqual(runs, [[0, 60, '111111'], [60, 500, 'ff0000'], ...bandsFrom(0).slice(1)]);
+    });
+
+    it('iç alan yatay da taşıyorsa tüm eniyle alınır; üst çubuk görüntü boyunca uzar', async () => {
+        const { id, runs } = await full('layouts.html?case=wideBox');
+        const expected = [[0, 60, '111111'], ...bandsFrom(60)];
+        assert.ok((await latest()).width >= 2000);
+        assert.deepEqual(runs.slice(0, 7), expected);
+        assert.deepEqual((await column(id, 1950)).slice(0, 7), expected);
+    });
+
+    // Öğe modunda (x, y) noktasındaki öğe yakalanır; up: üst öğeye çıkma sayısı
+    async function captureElement(page, x, y, up = 0) {
+        const before = await count();
+        await pressAltShift(env, page, 'E');
+        await env.cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }, page.sid);
+        for (const [key, code] of [...Array(up).fill(['ArrowUp', 38]), ['Enter', 13]]) {
+            await env.cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code: key, windowsVirtualKeyCode: code }, page.sid);
+            await wait(100);
+        }
+        return waitForNew(before);
+    }
+
+    it('pencereden geniş öğe tüm eniyle alınır; sayfa eski yatay konumuna döner', async () => {
+        const page = await open('layouts.html?case=wideElement');
+        await page.eval('scrollTo(200, 0)');
+        const { id, width, height } = await captureElement(page, 300, 100);
+        assert.deepEqual([width, height], [2000, 300]);
+        assert.deepEqual([(await column(id, 10))[0][2], (await column(id, 990))[0][2], (await column(id, 1990))[0][2]], ['ff0000', 'ff0000', '0000ff']);
+        assert.equal(await page.eval('scrollX'), 200);
+        await page.close();
+    });
+
+    it('kayan alandaki geniş öğe tüm eniyle alınır', async () => {
+        const page = await open('layouts.html?case=wideBox');
+        await page.eval('document.getElementById("box").scrollTo(150, 0)');
+        const { id, width, height } = await captureElement(page, 300, 200, 1);
+        assert.deepEqual([width, height], [2000, 3000]);
+        assert.deepEqual(await column(id, 1950), bandsFrom(0));
+        assert.equal(await page.eval('document.getElementById("box").scrollLeft'), 150);
+        await page.close();
+    });
+
+    it('yalnız yatay kayan alandaki geniş tablo tüm eniyle alınır', async () => {
+        const page = await open('layouts.html?case=table');
+        const { id, width, height } = await captureElement(page, 300, 300);
+        assert.deepEqual([width, height], [1500, 200]);
+        assert.deepEqual([await column(id, 700), await column(id, 1490)], [[[0, 200, 'ff0000']], [[0, 200, '0000ff']]]);
+        await page.close();
     });
 
     it('kendi içinde kayan alandaki uzun öğe tamamıyla alınır ve alan eski konumuna döner', async () => {

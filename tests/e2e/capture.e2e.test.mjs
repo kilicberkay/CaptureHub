@@ -618,7 +618,8 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
         await options.waitFor('document.querySelectorAll(".history-row").length > 0', 5000);
         const all = await options.eval('document.querySelectorAll(".history-row").length');
         await options.eval(`(() => { const s = document.getElementById('historySearch'); s.value = 'tall fixture'; s.dispatchEvent(new Event('input')); })()`);
-        await options.waitFor('document.querySelectorAll(".history-row").length > 0', 3000);
+        // Liste eşzamansız yenilenir: süzülmüş hali beklenir
+        await options.waitFor(`document.querySelectorAll(".history-row").length < ${all}`, 3000);
         const filtered = await options.eval('document.querySelectorAll(".history-row").length');
         assert.ok(filtered > 0 && filtered < all, `süzülmüş ${filtered} / ${all}`);
         await options.eval(`(() => { const s = document.getElementById('historySearch'); s.value = 'yok-boyle-bir-sey'; s.dispatchEvent(new Event('input')); })()`);

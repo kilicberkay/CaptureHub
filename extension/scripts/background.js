@@ -10,6 +10,10 @@ const PRELOAD_STEP_MS = 120;
 const PRELOAD_TIMEOUT_MS = 1500;
 // Sayfa sonunda, kaydırdıkça eklenen içeriğin gelmesi için bekleme
 const PRELOAD_END_MS = 400;
+// Sayfa başına dönünce başlığın eski boyuna gelmesi için bekleme
+const LAYOUT_WAIT_MS = 400;
+// Bir dilimde geçiş ve animasyonların bitmesi için en uzun bekleme
+const ANIMATION_TIMEOUT_MS = 1200;
 // Sabit öğeler gizlendikten sonra yeniden çizim için bekleme
 const HIDE_WAIT_MS = 60;
 // Komşu dilimler bu kadar (CSS pikseli) örtüşür: kesirli ölçekte (%110, %125) yuvarlama, dilim arasında boş satır bırakmasın
@@ -56,59 +60,111 @@ async function captureVisible(tabId) {
 // CaptureGeometry yalnızca geometry.js enjekte edildikten sonra kullanılabilir.
 
 // Kaydırılacak ölçüleri belirler. Pencere hiç kaymıyorsa ya da çok az kayıyorsa ve ekranın büyük kısmını kaplayan,
-// daha uzun bir kaydırılabilir kapsayıcı (body dahil) varsa onu kullanır. Durum window.__capturehub içinde tutulur.
-// selected: seçicinin bulduğu kapsayıcı (window.__capturehubScroller) kullanılır. wide: yatay taşan sayfanın tüm eni ölçülür.
+// daha uzun bir kaydırılabilir kapsayıcı (body ya da aynı kaynaklı iframe dahil) varsa onu kullanır. Durum
+// window.__capturehub içinde tutulur. selected: seçicinin bulduğu kapsayıcı (window.__capturehubScroller) kullanılır.
+// wide: yatay taşma tüm eniyle ölçülür ("page": yalnız belirgin taşma, "element": her taşma, "": ölçülmez).
 function measurePage(selected, wide) {
     const root = document.scrollingElement || document.documentElement;
     // clientWidth/clientHeight: pencerenin kaydırma çubukları dilimlere girmesin
     const width = root.clientWidth;
     const height = root.clientHeight;
     const windowRange = root.scrollHeight - height;
-    const state = { scroller: selected ? window.__capturehubScroller : null, clip: null, windowX: window.scrollX, windowY: window.scrollY, originX: 0, scrollY: window.scrollY, restore: [], hidden: [] };
+    const state = {
+        scroller: selected ? window.__capturehubScroller : null, frame: null, offset: { x: 0, y: 0 }, clip: null, layout: null,
+        windowX: window.scrollX, windowY: window.scrollY, originX: 0, scrollX: 0, scrollY: window.scrollY, restore: [], hidden: []
+    };
     window.__capturehub = state;
     if (!selected && windowRange < height * 0.25) {
         let bestArea = 0;
-        for (const el of CaptureGeometry.deepElements(document)) {
-            if (el === root || el.clientHeight < height * 0.6 || el.scrollHeight - el.clientHeight <= Math.max(1, windowRange)) continue;
-            if (!/(auto|scroll)/.test(getComputedStyle(el).overflowY)) continue;
+        const consider = (el, frame) => {
+            const isRoot = el === el.ownerDocument.scrollingElement;
+            if (el === root || el.clientHeight < height * 0.6 || el.scrollHeight - el.clientHeight <= Math.max(1, windowRange)) return;
+            const { overflowY } = getComputedStyle(el);
+            if (isRoot ? /(hidden|clip)/.test(overflowY) : !/(auto|scroll)/.test(overflowY)) return;
             const rect = el.getBoundingClientRect();
-            if (rect.width * rect.height > bestArea) {
-                bestArea = rect.width * rect.height;
+            const area = isRoot ? el.clientWidth * el.clientHeight : rect.width * rect.height;
+            if (area > bestArea) {
+                bestArea = area;
                 state.scroller = el;
+                state.frame = frame;
             }
+        };
+        for (const el of CaptureGeometry.deepElements(document)) {
+            consider(el, null);
+            if (el.localName !== 'iframe' || el.clientHeight < height * 0.6) continue;
+            // ponytail: yalnız aynı kaynaklı iframe okunabilir. Sınır: başka kaynaklı iframe görünen kısmıyla alınır.
+            // Yükseltme: o kaynağa erişim izni istenirse (gizlilik metni de değişir).
+            const inner = el.contentDocument;
+            if (inner && inner.scrollingElement) for (const child of CaptureGeometry.deepElements(inner)) consider(child, el);
         }
     }
     // Bölüme yapışan kaydırma (scroll snap) istenen konumu değiştirir ve dilimler arasında boşluk bırakır
     for (const el of state.scroller ? [state.scroller] : [document.documentElement, document.body]) {
         if (el) state.restore.push(CaptureGeometry.overrideStyle(el, { 'scroll-snap-type': 'none' }));
     }
-    const page = { scrollY: state.scrollY, viewportWidth: window.innerWidth, width, height, contentWidth: width, dpr: window.devicePixelRatio };
+    const page = { viewportWidth: window.innerWidth, width, height, dpr: window.devicePixelRatio };
+    const isWide = (el, visible) => wide && el.scrollWidth > (wide === 'page' ? visible * 1.05 : visible + 1);
+    const contentLimit = Math.floor(32000 / page.dpr);
     if (state.scroller) {
         const el = state.scroller;
+        // iframe'in kendi sayfası kayıyorsa görünen alan iframe'in içidir; öğenin kutusu tüm sayfa boyundadır
+        const isRoot = el === el.ownerDocument.scrollingElement;
         // ponytail: kapsayıcı görünüme sığdırılır. Sınır: görünümden yüksek kapsayıcı yalnızca görünen kısmıyla yakalanır.
         // Yükseltme: kapsayıcıyı parça parça kaydırıp birleştirme eklenince.
-        el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        (isRoot ? state.frame : el).scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        state.scrollX = el.scrollLeft;
         state.scrollY = el.scrollTop;
-        const box = el.getBoundingClientRect();
+        if (state.frame) {
+            const outer = state.frame.getBoundingClientRect();
+            state.offset = { x: outer.left + state.frame.clientLeft, y: outer.top + state.frame.clientTop };
+        }
+        const inner = isRoot ? { left: 0, top: 0, width: el.clientWidth, height: el.clientHeight } : el.getBoundingClientRect();
+        const box = { x: inner.left + state.offset.x, y: inner.top + state.offset.y, width: inner.width, height: inner.height };
         // Seçilen aralıkta çevre (üst çubuk, menü) eklenmez: çerçeve tüm görünüm sayılır
-        const frame = selected ? { x: 0, y: 0, width, height }
-            : CaptureGeometry.clampRect({ x: box.left, y: box.top, width: box.width, height: box.height }, width, height);
+        const frame = selected ? { x: 0, y: 0, width, height } : CaptureGeometry.clampRect(box, width, height);
         state.clip = CaptureGeometry.clampRect({
-            x: box.left + el.clientLeft, y: box.top + el.clientTop, width: el.clientWidth, height: el.clientHeight
+            x: box.x + el.clientLeft, y: box.y + el.clientTop, width: el.clientWidth, height: el.clientHeight
         }, width, height);
-        return { ...page, clip: state.clip, frame, viewportHeight: state.clip.height, pageHeight: el.scrollHeight, inContainer: true, cut: state.clip.height < el.clientHeight - 1 };
+        let contentWidth = state.clip.width;
+        const scrollsX = isRoot ? !/(hidden|clip)/.test(getComputedStyle(el).overflowX) : /(auto|scroll)/.test(getComputedStyle(el).overflowX);
+        if (scrollsX && isWide(el, el.clientWidth)) {
+            contentWidth = Math.min(el.scrollWidth, contentLimit);
+            el.scrollTo({ left: -1e7, behavior: 'instant' });
+            state.originX = el.scrollLeft;
+        }
+        return {
+            ...page, contentWidth, clip: state.clip, frame, viewportHeight: state.clip.height, pageHeight: el.scrollHeight, inContainer: true,
+            originX: contentWidth > state.clip.width ? state.originX : state.scrollX, cut: state.clip.height < el.clientHeight - 1
+        };
     }
     state.clip = { x: 0, y: 0, width, height };
-    // ponytail: küçük taşmalar (%5'e kadar) çoğunlukla sayfa kusurudur ve alınmaz. Sınır: o kısım görüntüye girmez.
-    // Yükseltme: gerçek içerik kesildiği bildirilirse eşik düşürülür.
+    let contentWidth = width;
+    // ponytail: tam sayfada küçük taşmalar (%5'e kadar) çoğunlukla sayfa kusurudur ve alınmaz. Sınır: o kısım görüntüye
+    // girmez. Yükseltme: gerçek içerik kesildiği bildirilirse eşik düşürülür.
     const hidden = [document.documentElement, document.body].some((el) => el && /(hidden|clip)/.test(getComputedStyle(el).overflowX));
-    if (wide && !hidden && root.scrollWidth > width * 1.05) {
-        page.contentWidth = Math.min(root.scrollWidth, Math.floor(32000 / page.dpr));
+    if (!hidden && isWide(root, width)) {
+        contentWidth = Math.min(root.scrollWidth, contentLimit);
         // Sağdan sola sayfalarda yatay konum eksidir: en soldaki konum sıfır kabul edilir
         window.scrollTo({ left: -1e7, behavior: 'instant' });
         state.originX = window.scrollX;
     }
-    return { ...page, clip: state.clip, frame: state.clip, viewportHeight: height, pageHeight: root.scrollHeight, inContainer: false };
+    return {
+        ...page, contentWidth, clip: state.clip, frame: state.clip, viewportHeight: height, pageHeight: root.scrollHeight, inContainer: false,
+        originX: contentWidth > width ? state.originX : state.windowX
+    };
+}
+
+// Sayfa başındayken çağrılır: akıştaki öğelerin konum türü ve yüksekliği saklanır. Kaydırınca küçülen ya da sabitlenen
+// başlık bununla eski yerine ve boyuna döner; yoksa altındaki içerik yukarı kayar ve görüntüde eksik kalır.
+function recordLayout() {
+    const state = window.__capturehub;
+    state.layout = new Map();
+    for (const el of CaptureGeometry.deepElements(state.frame ? state.frame.contentDocument : document)) {
+        const { position } = getComputedStyle(el);
+        if (position !== 'fixed' && position !== 'absolute' && el.offsetHeight) state.layout.set(el, { position, height: el.offsetHeight });
+    }
+    const root = document.scrollingElement || document.documentElement;
+    return (state.scroller || root).scrollHeight;
 }
 
 // Kaydırmadan sonra çağrılır. Yapışkan öğeler doğal yerlerine sabitlenir (bir kez görünürler); sabit öğeler dilime göre
@@ -121,18 +177,28 @@ function applyFixedVisibility(first, last) {
     if (first && last) return dialogs;
     // Kaydırılan alanı içeren sabit kabuk gizlenirse sayfanın tamamı boş çıkar
     const shells = new Set();
-    for (let node = state.scroller; node; node = node.assignedSlot || node.parentNode || node.host) shells.add(node);
-    const { clip } = state;
-    for (const el of CaptureGeometry.deepElements(document)) {
+    for (let node = state.scroller; node; node = node.assignedSlot || node.parentNode || node.host || (node.defaultView && node.defaultView.frameElement)) shells.add(node);
+    const { clip, layout } = state;
+    const framed = state.frame ? CaptureGeometry.deepElements(state.frame.contentDocument) : [];
+    for (const el of [...CaptureGeometry.deepElements(document), ...framed]) {
         const { position, zIndex } = getComputedStyle(el);
-        if (position === 'sticky') {
+        const natural = layout && layout.get(el);
+        // Yapışkan öğe ya da kaydırınca sabitlenip akıştan çıkan öğe; yüksekliği değiştiyse sayfa başındaki boyuna döner
+        const resized = natural && natural.position === 'sticky' && Math.abs(el.offsetHeight - natural.height) > 1;
+        if (position === 'sticky' || resized || (position === 'fixed' && natural)) {
             state.restore.push(CaptureGeometry.overrideStyle(el, {
-                transition: 'none', position: 'relative', top: 'auto', right: 'auto', bottom: 'auto', left: 'auto'
+                transition: 'none', position: 'relative', top: 'auto', right: 'auto', bottom: 'auto', left: 'auto',
+                ...(natural && Math.abs(el.offsetHeight - natural.height) > 1 ? { 'box-sizing': 'border-box', height: `${natural.height}px` } : {})
             }));
+            continue;
         }
         if (position !== 'fixed' || shells.has(el)) continue;
-        const rect = el.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) continue;
+        const inner = el.getBoundingClientRect();
+        if (inner.width === 0 || inner.height === 0) continue;
+        // iframe içindeki öğenin konumu iframe'e göredir
+        const view = el.ownerDocument.defaultView;
+        const { x: dx, y: dy } = view === window ? { x: 0, y: 0 } : state.offset;
+        const rect = new DOMRect(inner.x + dx, inner.y + dy, inner.width, inner.height);
         // Kapsayıcının dışındaki öğeler (üst çubuk, menü) görüntüye zaten bir kez girer
         const outside = rect.right <= clip.x || rect.left >= clip.x + clip.width || rect.bottom <= clip.y || rect.top >= clip.y + clip.height;
         if (outside) continue;
@@ -142,8 +208,8 @@ function applyFixedVisibility(first, last) {
             dialogs.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height });
             continue;
         }
-        if (!modal && (CaptureGeometry.fixedShown(first, last, rect, window.innerWidth, window.innerHeight)
-            || CaptureGeometry.isBackdrop(rect, zIndex, Boolean(el.textContent.trim()), window.innerWidth, window.innerHeight))) continue;
+        if (!modal && (CaptureGeometry.fixedShown(first, last, inner, view.innerWidth, view.innerHeight)
+            || CaptureGeometry.isBackdrop(inner, zIndex, Boolean(el.textContent.trim()), view.innerWidth, view.innerHeight))) continue;
         // opacity: görünürlüğü kendi belirleyen alt öğeler de gizlenir; geçiş animasyonu kapatılır
         state.hidden.push(CaptureGeometry.overrideStyle(el, { transition: 'none', opacity: '0' }));
     }
@@ -155,7 +221,7 @@ function scrollPageTo(y, x) {
     const { scroller, originX } = window.__capturehub;
     (scroller || window).scrollTo({ top: y, behavior: 'instant', ...(x === null ? {} : { left: originX + x }) });
     return scroller
-        ? { x: 0, y: scroller.scrollTop, pageHeight: scroller.scrollHeight }
+        ? { x: x === null ? 0 : scroller.scrollLeft - originX, y: scroller.scrollTop, pageHeight: scroller.scrollHeight }
         : { x: x === null ? 0 : window.scrollX - originX, y: window.scrollY, pageHeight: (document.scrollingElement || document.documentElement).scrollHeight };
 }
 
@@ -163,8 +229,9 @@ function scrollPageTo(y, x) {
 function restorePage() {
     const state = window.__capturehub;
     if (!state) return;
-    for (const undo of [...state.hidden, ...state.restore]) undo();
-    if (state.scroller) state.scroller.scrollTo({ top: state.scrollY, behavior: 'instant' });
+    // Aynı öğe birden çok kez değiştirilmiş olabilir: sondan başa geri alınır
+    for (const undo of [...state.restore, ...state.hidden].reverse()) undo();
+    if (state.scroller) state.scroller.scrollTo({ left: state.scrollX, top: state.scrollY, behavior: 'instant' });
     window.scrollTo({ left: state.windowX, top: state.windowY, behavior: 'instant' });
     delete window.__capturehub;
 }
@@ -177,6 +244,19 @@ function waitForImages(timeout) {
         img.addEventListener('error', resolve, { once: true });
     }));
     return Promise.race([Promise.all(loaded), new Promise((resolve) => setTimeout(resolve, timeout))]).then(() => pending.length);
+}
+
+// Sayfada çalışır: kısa süre içinde bitecek geçiş ve animasyonları (ör. görünüme girince beliren içerik) bekler.
+// Sonsuz ya da uzun animasyonlar ve kaydırmaya bağlı olanlar beklenmez.
+function waitForAnimations(timeout) {
+    const { frame } = window.__capturehub;
+    const running = [document, ...(frame ? [frame.contentDocument] : [])].flatMap((doc) => doc.getAnimations()
+        .filter((animation) => animation.timeline === doc.timeline && animation.playState === 'running' && animation.effect
+            && animation.effect.getComputedTiming().endTime - (animation.currentTime || 0) <= timeout));
+    return Promise.race([
+        Promise.allSettled(running.map((animation) => animation.finished)),
+        new Promise((resolve) => setTimeout(resolve, timeout))
+    ]).then(() => running.length);
 }
 
 // Tembel (loading="lazy") görseller ve kaydırdıkça eklenen içerik görünüme girmeden yüklenmez: dilimlerden önce sayfa
@@ -198,13 +278,13 @@ async function preloadPage(target, page, from, end) {
     }
 }
 
-// Tüm sayfayı ya da (range verilirse) sayfa koordinatında { top, height } aralığını kaydırarak yakalar.
-// Görünümden uzun öğe ve bölge bu yolla tamamıyla alınır. selected: aralık, seçicinin bulduğu kapsayıcının koordinatındadır.
+// Tüm sayfayı ya da (range verilirse) sayfa koordinatında { top, height } aralığını kaydırarak yakalar. Aralıkta left ve
+// width de varsa yatay taşan kısım da alınır; sonucun originX'i görüntünün sol kenarının sayfadaki yeridir. Görünümden uzun öğe ve bölge bu yolla tamamıyla alınır. selected: aralık, seçicinin bulduğu kapsayıcının koordinatındadır.
 // Aralık alınamıyorsa (kapsayıcı seçilmemiş ya da görünümden yüksek) yalnız inContainer döner.
 async function captureFullPage(tab, range = null, selected = false) {
     const target = { tabId: tab.id };
     await chrome.scripting.executeScript({ target, files: ['scripts/geometry.js'] });
-    const [{ result: page }] = await chrome.scripting.executeScript({ target, func: measurePage, args: [selected, !range] });
+    const [{ result: page }] = await chrome.scripting.executeScript({ target, func: measurePage, args: [selected, !range ? 'page' : range.width ? 'element' : ''] });
     const top = range ? range.top : 0;
     const slices = [];
     let height;
@@ -215,17 +295,28 @@ async function captureFullPage(tab, range = null, selected = false) {
         if (page.pageHeight > page.viewportHeight) {
             page.pageHeight = await preloadPage(target, page, top, range ? Math.min(limit, top + range.height) : limit);
         }
+        if (!range && page.pageHeight > page.viewportHeight) {
+            await chrome.scripting.executeScript({ target, func: scrollPageTo, args: [0, null] });
+            await sleep(LAYOUT_WAIT_MS);
+            const [{ result: naturalHeight }] = await chrome.scripting.executeScript({ target, func: recordLayout });
+            page.pageHeight = Math.max(page.pageHeight, naturalHeight);
+        }
         height = Math.min(range ? range.height : page.pageHeight, page.pageHeight - top);
         const offsets = CaptureGeometry.planRange(top, height, page.viewportHeight, page.pageHeight, SLICE_OVERLAP).filter((y) => y < limit);
         const end = page.pageHeight - page.viewportHeight;
         // Yatay taşan sayfada her satır soldan sağa birkaç dilimde alınır
-        const columns = page.contentWidth > page.width ? CaptureGeometry.planRange(0, page.contentWidth, page.width, page.contentWidth, SLICE_OVERLAP) : [null];
+        const [left, span] = range ? [range.left - page.originX, range.width] : [0, page.contentWidth];
+        const columns = page.contentWidth > page.clip.width
+            ? CaptureGeometry.planRange(left, span, page.clip.width, page.contentWidth, SLICE_OVERLAP) : [null];
         const steps = offsets.flatMap((y) => columns.map((x) => ({ x, y })));
         for (const { x, y } of steps) {
-            const [{ result: scrolled }] = await chrome.scripting.executeScript({ target, func: scrollPageTo, args: [y, x] });
+            await chrome.scripting.executeScript({ target, func: scrollPageTo, args: [y, x] });
             await sleep(RENDER_WAIT_MS);
             // Sabit öğeler kaydırmadan sonra aranır: kaydırınca sabitlenen başlıklar da bulunur
             const [{ result: dialogs }] = await chrome.scripting.executeScript({ target, func: applyFixedVisibility, args: [!x && y <= 0, !x && y >= end] });
+            // Başlığın eski boyuna dönmesi sayfayı kaydırmış olabilir: konum yeniden verilir ve okunur
+            const [{ result: scrolled }] = await chrome.scripting.executeScript({ target, func: scrollPageTo, args: [y, x] });
+            await chrome.scripting.executeScript({ target, func: waitForAnimations, args: [ANIMATION_TIMEOUT_MS] });
             await sleep(HIDE_WAIT_MS);
             slices.push({ x: scrolled.x, y: scrolled.y, dialogs, blob: await captureVisible(tab.id) });
             setBadge(`${slices.length}/${steps.length}`);
@@ -234,7 +325,7 @@ async function captureFullPage(tab, range = null, selected = false) {
         await chrome.scripting.executeScript({ target, func: restorePage });
         setBadge('');
     }
-    return stitch(slices, page, top, height);
+    return { ...await stitch(slices, page, top, height), originX: page.originX };
 }
 
 // Dilimleri, her birinin kaydırma konumuna göre tek bir tuvalde birleştirir; tuval aralığın başından başlar.
@@ -256,7 +347,7 @@ async function stitch(slices, page, top, height) {
     // Yuvarlama yüzünden ekran görüntüsü hesaplanandan bir piksel kısa olabilir: tuval gerçekten çizilen yerde biter
     const drawnWidth = Math.min(crop.width, first.width - crop.x);
     const drawnHeight = Math.min(crop.height, first.height - crop.y);
-    const contentWidth = page.contentWidth > page.width
+    const contentWidth = page.contentWidth > page.clip.width
         ? Math.min(px(page.contentWidth), px(Math.max(...slices.map((slice) => slice.x))) + drawnWidth) : drawnWidth;
     const contentHeight = Math.min(px(height), px(Math.max(...slices.map((slice) => slice.y)) - top) + drawnHeight);
     const width = left + contentWidth + right;
@@ -264,11 +355,18 @@ async function stitch(slices, page, top, height) {
     const maxHeight = CaptureGeometry.maxCanvasHeight(width);
     const canvas = new OffscreenCanvas(width, Math.min(fullHeight, maxHeight));
     const ctx = canvas.getContext('2d');
+    // Üst ve alt çubuk bir ekran enindedir; daha geniş içerikte son piksel sütunuyla (zemin rengi) uzatılır
+    const drawStrip = (bitmap, fromY, stripHeight, toY) => {
+        ctx.drawImage(bitmap, crop.x, fromY, drawnWidth, stripHeight, left, toY, drawnWidth, stripHeight);
+        if (contentWidth > drawnWidth) {
+            ctx.drawImage(bitmap, crop.x + drawnWidth - 1, fromY, 1, stripHeight, left + drawnWidth, toY, contentWidth - drawnWidth, stripHeight);
+        }
+    };
     for (const slice of slices) {
         const bitmap = await createImageBitmap(slice.blob);
         ctx.drawImage(bitmap, crop.x, crop.y, crop.width, crop.height, left + px(slice.x), above + px(slice.y - top), crop.width, crop.height);
         if (below > 0 && slice === slices.at(-1)) {
-            ctx.drawImage(bitmap, crop.x, belowY, crop.width, below, left, above + contentHeight, crop.width, below);
+            drawStrip(bitmap, belowY, below, above + contentHeight);
         }
         bitmap.close();
     }
@@ -281,10 +379,10 @@ async function stitch(slices, page, top, height) {
         const h = Math.min(box.y + box.height, crop.y + drawnHeight) - y;
         if (w > 0 && h > 0) ctx.drawImage(first, x, y, w, h, left + x - crop.x, above + y - crop.y, w, h);
     }
-    if (above > 0) ctx.drawImage(first, crop.x, 0, crop.width, above, left, 0, crop.width, above);
+    if (above > 0) drawStrip(first, 0, above, 0);
     // Yan sütunlar bir ekran yüksekliğindedir; altları son piksel satırıyla (zemin rengi) uzatılır
     const sideHeight = viewHeight;
-    for (const [fromX, toX, sideWidth] of [[0, 0, left], [rightX, left + crop.width, right]]) {
+    for (const [fromX, toX, sideWidth] of [[0, 0, left], [rightX, left + contentWidth, right]]) {
         if (sideWidth <= 0) continue;
         ctx.drawImage(first, fromX, 0, sideWidth, sideHeight, toX, 0, sideWidth, sideHeight);
         if (canvas.height > sideHeight) {
@@ -319,25 +417,28 @@ async function cropTo(source, rect, scale) {
 
 // Seçim sayfa koordinatındadır (rect) ve seçim anındaki kaydırma (scroll) ile gelir. Görünüme sığıyorsa görünen alandan
 // kırpılır; sığmıyorsa (uzun öğe, kenarda kaydırılarak büyütülen bölge) o aralık kaydırılıp birleştirilerek alınır.
+// wide: öğe pencereden geniştir ve sayfa yatay da kayar.
 // container: seçimin bir kısmı kendi içinde kayan bir alanda gizliyse o alanın koordinatındaki dikdörtgen; alan kaydırılarak alınır.
-async function finishRegion(sender, { mode, rect, container, scroll, viewport }) {
+async function finishRegion(sender, { mode, rect, container, wide, scroll, viewport }) {
     const inView = { x: rect.x - scroll.x, y: rect.y - scroll.y, width: rect.width, height: rect.height };
     const fits = inView.y >= 0 && inView.y + inView.height <= viewport.height + 1;
     let blob;
     let truncated = false;
-    if (fits && !container) {
+    if (fits && !container && !wide) {
         const bitmap = await createImageBitmap(await captureVisible(sender.tab.id));
         blob = await cropTo(bitmap, inView, bitmap.width / viewport.width);
         bitmap.close();
     } else {
-        const strip = await captureFullPage(sender.tab, { top: (container || rect).y, height: rect.height }, Boolean(container));
+        const strip = await captureFullPage(sender.tab, {
+            top: (container || rect).y, height: rect.height, ...(wide ? { left: (container || rect).x, width: rect.width } : {})
+        }, Boolean(container));
         // Aralık yakalanamadıysa görünen kısım kırpılır
         if (strip.inContainer) {
             const bitmap = await createImageBitmap(await captureVisible(sender.tab.id));
             blob = await cropTo(bitmap, inView, bitmap.width / viewport.width);
             bitmap.close();
         } else {
-            blob = await cropTo(strip.canvas, { x: container ? container.x : inView.x, y: 0, width: rect.width, height: strip.canvas.height / strip.scale }, strip.scale);
+            blob = await cropTo(strip.canvas, { x: (container || rect).x - strip.originX, y: 0, width: rect.width, height: strip.canvas.height / strip.scale }, strip.scale);
             truncated = strip.truncated;
         }
     }
