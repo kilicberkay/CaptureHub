@@ -229,6 +229,17 @@ var CaptureGeometry = (() => {
         }
     }
 
+    // Görüntünün altına yazılacak adres: alan adı ve yol. Sorgu, parça ve kullanıcı bilgisi özel veri taşıyabilir, yazılmaz.
+    function stampAddress(url) {
+        if (!siteName(url)) return '';
+        const { host, pathname } = new URL(url);
+        let path = pathname.replace(/\/$/, '');
+        try {
+            path = decodeURI(path);
+        } catch { /* bozuk kodlama olduğu gibi kalır */ }
+        return host + path;
+    }
+
     // Arama için küçük harf: Türkçe İ/I/ı ile i aynı sayılır ("istanbul", "İstanbul"u bulur)
     function foldText(text) {
         return text.toLowerCase().replace(/\u0307/g, '').replace(/ı/g, 'i');
@@ -241,7 +252,7 @@ var CaptureGeometry = (() => {
 
     return {
         normalizeRect, clampRect, scaleRect, planRange, maxCanvasHeight, fixedShown, isBackdrop, deepElements, elementAt, scrollerOf, overrideStyle,
-        itemBounds, hitItem, handlesOf, translateItem, moveHandle, rotateItem, scaleItem, nextNumber, fileName, siteName, foldText, dimensions
+        itemBounds, hitItem, handlesOf, translateItem, moveHandle, rotateItem, scaleItem, nextNumber, fileName, siteName, stampAddress, foldText, dimensions
     };
 })();
 

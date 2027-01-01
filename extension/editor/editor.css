@@ -266,3 +266,19 @@ select#format {
 }
 
 .stage[data-active-tool="heal"] canvas { cursor: none; }
+
+/* Görsel açma ekranı: görüntü olmadığı için araçlar ve sahne gizlenir */
+.opening .actions,
+.opening .tools,
+.opening .stage { display: none; }
+
+.opener {
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+    max-width: 480px;
+    margin: 15vh auto 0;
+    padding: 48px 24px;
+    border-style: dashed;
+    text-align: center;
+}

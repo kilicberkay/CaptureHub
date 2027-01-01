@@ -168,7 +168,45 @@ var CaptureTools = (() => {
         ctx.restore();
     }
 
-    return { SIZE_FACTOR, trimHistory, luminance, isLightColor, strokeFor, fontFor, radiusFor, brushFor, measureText, paintItem, paintSelection };
+    // Görüntünün altındaki adres ve tarih şeridi. measure(text, font): yazının eni. Adres solda, tarih sağdadır; ikisi yan
+    // yana sığmazsa alt alta yazılır. Sığmayan yazı sondan kısaltılır.
+    function stampLayout(measure, width, address, time) {
+        const px = Math.max(12, Math.min(28, Math.round(width / 80)));
+        const font = `${px}px Geist, system-ui, sans-serif`;
+        const pad = Math.round(px * 0.75);
+        const room = Math.max(1, width - pad * 2);
+        const fit = (text) => {
+            if (measure(text, font) <= room) return text;
+            let end = text.length;
+            while (end > 0 && measure(`${text.slice(0, end)}…`, font) > room) end--;
+            return `${text.slice(0, end)}…`;
+        };
+        const stacked = Boolean(address) && measure(address, font) + measure(time, font) + pad * 2 > room;
+        const row = Math.round(px * 1.4);
+        const middle = (i) => pad + row * i + row / 2;
+        const lines = address ? [{ text: fit(address), x: pad, y: middle(0), align: 'left' }] : [];
+        lines.push(stacked ? { text: fit(time), x: pad, y: middle(1), align: 'left' } : { text: fit(time), x: width - pad, y: middle(0), align: 'right' });
+        return { font, lines, height: pad * 2 + row * (stacked ? 2 : 1) };
+    }
+
+    function paintStamp(ctx, width, top, layout) {
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, top, width, layout.height);
+        ctx.fillStyle = '#d4d4d8';
+        ctx.fillRect(0, top, width, 1);
+        ctx.fillStyle = '#3f3f46';
+        ctx.font = layout.font;
+        ctx.textBaseline = 'middle';
+        ctx.direction = 'ltr';
+        for (const line of layout.lines) {
+            ctx.textAlign = line.align;
+            ctx.fillText(line.text, line.x, top + line.y);
+        }
+        ctx.restore();
+    }
+
+    return { stampLayout, paintStamp, SIZE_FACTOR, trimHistory, luminance, isLightColor, strokeFor, fontFor, radiusFor, brushFor, measureText, paintItem, paintSelection };
 })();
 
 if (typeof module !== 'undefined') module.exports = CaptureTools;

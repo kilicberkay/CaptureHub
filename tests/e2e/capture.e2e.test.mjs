@@ -562,6 +562,49 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
         await env.swEval("chrome.storage.local.remove(['nameTemplate', 'format'])");
     });
 
+    it('düzenleyici: adres ve tarih açıkken dışa aktarılan görüntünün altına şerit eklenir, yakalama değişmez', async () => {
+        await env.focus(page);
+        await env.swEval('runCapture("visible")');
+        const meta = await latest();
+        const editor = await openEditor(meta.id);
+        const size = () => editor.eval('(() => { const out = exportCanvas(); return [out.width, out.height]; })()');
+        assert.deepEqual(await size(), [meta.width, meta.height]);
+        await editor.eval('document.getElementById("stamp").click()');
+        const [width, height] = await size();
+        assert.equal(width, meta.width);
+        assert.ok(height > meta.height && height < meta.height + 80, `yükseklik ${height}`);
+        // Şeritte yazı vardır: zemin dışı pikseller
+        assert.ok(await editor.eval(`(() => { const out = exportCanvas(); const d = out.getContext('2d').getImageData(0, ${meta.height + 2}, out.width, ${height - meta.height - 2}).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 150) n++; return n; })()`) > 50);
+        assert.deepEqual(await env.swEval("chrome.storage.local.get('stamp')"), { stamp: true });
+        await editor.eval('document.getElementById("stamp").click()');
+        assert.deepEqual(await size(), [meta.width, meta.height]);
+        await editor.close();
+    });
+
+    it('görsel aç: seçilen ya da yapıştırılan görsel geçmişe girer ve düzenlenir; görsel olmayan dosya reddedilir', async () => {
+        const before = await count();
+        const opener = await env.openExtensionPage('editor/editor.html?open=1');
+        await opener.waitFor('!document.getElementById("opener").hidden', 5000);
+        await opener.eval("openImage(new File(['metin'], 'not.txt', { type: 'text/plain' }))");
+        await opener.waitFor('document.getElementById("status").textContent.length > 0', 5000);
+        assert.equal(await count(), before);
+        const paste = `(async () => {
+            const c = new OffscreenCanvas(300, 200);
+            const x = c.getContext('2d');
+            x.fillStyle = '#123456';
+            x.fillRect(0, 0, 300, 200);
+            const data = new DataTransfer();
+            data.items.add(new File([await c.convertToBlob({ type: 'image/png' })], 'Örnek görsel.png', { type: 'image/png' }));
+            document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+        })()`;
+        await opener.eval(paste);
+        await opener.waitFor('location.search.includes("id=") && document.getElementById("info").textContent.includes("300")', 8000);
+        assert.deepEqual(await pixelAt(opener, 10, 10), [18, 52, 86]);
+        const meta = await latest();
+        assert.deepEqual([meta.mode, meta.width, meta.height, meta.url, meta.title], ['import', 300, 200, '', 'Örnek görsel']);
+        await opener.close();
+    });
+
     it('düzenleyici: İndir, indirme kimliğini geçmiş kaydına yazar; ayarlarda Klasörde göster görünür', async () => {
         await env.cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: env.downloadDir });
         await env.focus(page);
