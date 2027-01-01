@@ -12,6 +12,10 @@ test('createBackup → parseBackup aynı değerleri döndürür', () => {
     assert.deepEqual(S.parseBackup(JSON.stringify(file)), values);
 });
 
+test('parseBackup: PDF varsayılan biçim olabilir', () => {
+    assert.deepEqual(S.parseBackup(backup({ format: 'pdf' })), { format: 'pdf' });
+});
+
 test('createBackup: geçersiz ya da eksik değer yerine varsayılan yazılır, fazla anahtar alınmaz', () => {
     const file = S.createBackup({ theme: 'mor', delay: 7, secret: 'x' });
     assert.deepEqual(file.settings, S.DEFAULTS);

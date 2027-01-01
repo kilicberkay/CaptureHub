@@ -3,7 +3,7 @@
 ## Proje Özeti
 MV3 Chrome uzantısı: görünür alan, tam sayfa, bölge ve öğe ekran görüntüsü; düzenleyici (seçme, taşıma, kutu, ok,
 metin, bulanıklaştırma, numara, vurgu, kırpma, geri al/yinele; hazır + özel renk, XS–XL boyut), kopyalama, dışa aktarma
-(PNG/JPEG/WebP, `chrome.downloads`), yerel geçmiş (kaynak adres/başlık, arama, klasörde göster), simge sağ tık menüsü,
+(PNG/JPEG/WebP/PDF, `chrome.downloads`), yerel geçmiş (kaynak adres/başlık, arama, klasörde göster), simge sağ tık menüsü,
 ayar yedeği ve sıfırlama, açık/koyu/sistem tema.
 Çalışma zamanında bağımlılık yok; `extension/` olduğu gibi yüklenir. npm yalnızca testler ve paketleme için.
 Görsel tema FillHub ile aynıdır (`extension/shared/ui.css`: tokenlar, Geist, `chip`/`chip-active`/`meta`/`eyebrow`).
@@ -31,7 +31,7 @@ Görsel tema FillHub ile aynıdır (`extension/shared/ui.css`: tokenlar, Geist, 
 - `extension/popup/`: modlar, gecikme, son yakalamalar, tema.
 - `extension/editor/`: `tools.js` (çizim, dışa aktarma ile aynı işlev), `editor.js` (etkileşim, geçmiş, kırpma, döndürme,
   boyutlandırma, kalem, elips, damlalık, dışa aktarma), `heal.js` (`CaptureHeal.inpaint`: leke iyileştirme ve içeriğe
-  duyarlı doldurmanın ortak motoru; saf işlev, Node'da test edilir). Araç kısayolları `TOOL_NAMES` içinden türetilir.
+  duyarlı doldurmanın ortak motoru; saf işlev, Node'da test edilir), `pdf.js` (`CapturePdf`: A4'e bölme ve PDF yazımı; saf, bağımlılıksız). Araç kısayolları `TOOL_NAMES` içinden türetilir.
 - `extension/options/`: genel ayarlar, yedek/sıfırlama, geçmiş (arama, site bağlantısı, klasörde göster), güncel kısayol
   listesi (`chrome.commands.getAll`), hakkında.
 - `extension/shared/i18n.js` (`CaptureI18n`): çeviri tablosu. Sayfalarda `data-i18n`, `data-i18n-title`, `data-i18n-label`.
@@ -56,7 +56,7 @@ Görsel tema FillHub ile aynıdır (`extension/shared/ui.css`: tokenlar, Geist, 
 4. `npm run build` → `python3 -m zipfile -t dist/capturehub-<sürüm>.zip`.
 5. Elle: `chrome://extensions` → Paketlenmemiş yükle → `extension/`.
 
-Durum (1.3.1): `npm test` tam geçiyor (49 birim, 59 e2e; e2e yaklaşık 1,5 dk). Chromium: Playwright `chromium-1260`
+Durum (1.4.0): `npm test` tam geçiyor (57 birim, 60 e2e; e2e yaklaşık 1,5 dk). Chromium: Playwright `chromium-1260`
 (`~/.cache/ms-playwright`); Arch'ta çalışması için `nss nspr at-spi2-core libcups libxkbcommon libxcomposite libxdamage
 libxfixes libxrandr mesa cairo pango alsa-lib` gerekir. E2E'de simge sağ tık menüsü görsel olarak açılamaz
 (`handleMenuClick` doğrudan çağrılır); `downloads.show` dosya yöneticisini açtığı için tıklanmaz.

@@ -31,7 +31,7 @@ YAKALAYIN
 
 KAYDEDİN VE YENİDEN BULUN
 
-- Panoya kopyalayın ya da PNG, JPEG veya WebP olarak kaydedin
+- Panoya kopyalayın ya da PNG, JPEG, WebP veya PDF olarak kaydedin
 - Sayfa başlığı ve siteyle aranabilen geçmiş; düzenlemeler otomatik kaydedilir
 - Önce bir menü veya ipucu açabilmeniz için 3, 5 veya 10 saniyelik isteğe bağlı gecikme
 - 15 arayüz dili, açık ve koyu tema

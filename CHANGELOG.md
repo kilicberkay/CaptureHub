@@ -3,6 +3,11 @@
 All notable changes to CaptureHub are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.4.0] - 2027-01-01
+
+### Added
+- Download as PDF. A capture that fits one A4 page becomes a single page of its own size; a longer one is split into A4 pages, at an empty row near the page end when there is one. PDF can also be the default format.
+
 ## [1.3.1] - 2027-01-01
 
 ### Fixed

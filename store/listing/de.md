@@ -25,7 +25,7 @@ MARKIEREN
 
 SPEICHERN UND WIEDERFINDEN
 
-- In die Zwischenablage kopieren oder als PNG, JPEG oder WebP speichern
+- In die Zwischenablage kopieren oder als PNG, JPEG, WebP oder PDF speichern
 - Durchsuchbarer Verlauf mit Seitentitel und Website; Änderungen werden automatisch gespeichert
 - Optionale Verzögerung von 3, 5 oder 10 Sekunden, um vorher ein Menü oder einen Tooltip zu öffnen
 - 15 Oberflächensprachen, helles und dunkles Design

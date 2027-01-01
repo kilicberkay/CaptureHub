@@ -2,6 +2,7 @@
 // Çalıştırma: npm run test:e2e   (Chromium yoksa atlanır; CHROME_BIN ile yol verilebilir)
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { chromeAvailable, startEnv, pressAltShift, pressEscape, pressKey, typeText, drag, click, pixelAt, wait } from './harness.mjs';
 
 const SKIP = chromeAvailable() ? false : 'Chromium bulunamadı (CHROME_BIN ayarlayın)';
@@ -529,6 +530,35 @@ describe('CaptureHub uçtan uca', { skip: SKIP, timeout: 300000 }, () => {
         await editor.eval('document.getElementById("download").click()');
         await editor.waitFor('document.getElementById("status").textContent.includes("127.0.0.1-visible.png")', 5000);
         await editor.close();
+        await env.swEval("chrome.storage.local.remove(['nameTemplate', 'format'])");
+    });
+
+    it('düzenleyici: uzun yakalama çok sayfalı PDF olarak iner', async () => {
+        await env.cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: env.downloadDir });
+        await env.swEval("chrome.storage.local.set({ nameTemplate: 'uzun', format: 'pdf' })");
+        const tall = await env.openPage('demo.html');
+        await tall.eval('document.body.append(...[1, 2, 3].map(() => document.querySelector("main").cloneNode(true)))');
+        await env.focus(tall);
+        await pressAltShift(env, tall, 'E');
+        await pressEscape(env, tall);
+        const { id } = await env.swEval('runCapture("full")');
+        const meta = await env.swEval(`CaptureStore.getMeta(${id})`);
+        const editor = await openEditor(id);
+        assert.equal(await editor.eval('document.getElementById("format").value'), 'pdf');
+        await editor.eval('document.getElementById("download").click()');
+        await editor.waitFor('document.getElementById("status").textContent.includes("uzun.pdf")', 10000);
+        // Testte dosyanın adını tarayıcı belirler (setDownloadBehavior); gerçek yol indirme kaydından okunur
+        const last = () => env.swEval("chrome.downloads.search({ orderBy: ['-startTime'], limit: 1 }).then((items) => items[0])");
+        for (let i = 0; i < 40 && (await last()).state !== 'complete'; i++) await wait(100);
+        const file = (await last()).filename;
+        const pdf = readFileSync(file).toString('latin1');
+        assert.ok(pdf.startsWith('%PDF-') && pdf.endsWith('%%EOF\n'));
+        const images = [...pdf.matchAll(/\/Width (\d+) \/Height (\d+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+        assert.ok(images.length > 1, `${images.length} sayfa`);
+        assert.ok(images.every(([width]) => width === meta.width));
+        assert.equal(images.reduce((sum, [, height]) => sum + height, 0), meta.height, 'hiç satır atlanmaz');
+        await editor.close();
+        await tall.close();
         await env.swEval("chrome.storage.local.remove(['nameTemplate', 'format'])");
     });
 

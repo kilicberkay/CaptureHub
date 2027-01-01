@@ -25,7 +25,7 @@ CHÚ THÍCH
 
 LƯU VÀ TÌM LẠI
 
-- Sao chép vào bộ nhớ tạm hoặc lưu dạng PNG, JPEG hay WebP
+- Sao chép vào bộ nhớ tạm hoặc lưu dạng PNG, JPEG, WebP hay PDF
 - Lịch sử tìm được theo tiêu đề và trang web; chỉnh sửa được lưu tự động
 - Tùy chọn chờ 3, 5 hoặc 10 giây để mở menu hoặc chú giải trước
 - 15 ngôn ngữ giao diện, giao diện sáng và tối

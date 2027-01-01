@@ -25,7 +25,7 @@ ANOTE
 
 GUARDE Y ENCUENTRE
 
-- Copie al portapapeles o guarde como PNG, JPEG o WebP
+- Copie al portapapeles o guarde como PNG, JPEG, WebP o PDF
 - Historial con búsqueda por título y sitio; los cambios se guardan automáticamente
 - Retraso opcional de 3, 5 o 10 segundos para abrir antes un menú o una ayuda emergente
 - 15 idiomas de interfaz, tema claro y oscuro
