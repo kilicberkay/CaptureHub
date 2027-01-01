@@ -25,7 +25,7 @@ TANDAI
 
 SIMPAN DAN TEMUKAN LAGI
 
-- Salin ke papan klip atau simpan sebagai PNG, JPEG, atau WebP
+- Salin ke papan klip atau simpan sebagai PNG, JPEG, WebP, atau PDF
 - Riwayat yang dapat dicari menurut judul dan situs; hasil edit disimpan otomatis
 - Jeda opsional 3, 5, atau 10 detik untuk membuka menu atau tooltip lebih dulu
 - 15 bahasa antarmuka, tema terang dan gelap

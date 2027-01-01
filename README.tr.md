@@ -151,7 +151,7 @@ yakalamasından önce bir menüyü ya da ipucunu açmanız için zaman tanır.
 - Kırpma dahil her değişiklik **geri alınır ve yinelenir** (`Ctrl+Z`, `Ctrl+Shift+Z`).
 - **Metin** sonradan düzenlenebilir: üstüne çift tıklayın ya da Metin aracıyla tıklayın. Shift+Enter yeni satır açar.
 - **Yakınlaştırma** %25–%400: Ctrl+tekerlek, + ve −, 0 sığdırır, 1 %100. Yakınlaştırma düğmesi oranı gösterir.
-- **Kopyala** (`Ctrl+C`) panoya PNG koyar. **İndir** (`Ctrl+S`) dosya adı şablonunuzla PNG, JPEG ya da WebP kaydeder.
+- **Kopyala** (`Ctrl+C`) panoya PNG koyar. **İndir** (`Ctrl+S`) dosya adı şablonunuzla PNG, JPEG, WebP ya da PDF (uzun yakalamalar A4 sayfalara bölünür) kaydeder.
 - **Düzenlemeler otomatik kaydedilir.** Geçmişten açtığınız yakalama bıraktığınız gibi gelir; **Orijinale dön**
   düzenlemeleri kaldırır. Özgün yakalama her zaman saklanır.
 
@@ -163,7 +163,7 @@ gösterebilir ya da silebilirsiniz. Araç çubuğu penceresi en yenilerini göst
 
 ### Ayarlar
 
-- **Genel**: tema (açık, koyu ya da sistemi izle), arayüz dili, varsayılan biçim ve JPEG/WebP kalitesi, dosya adı
+- **Genel**: tema (açık, koyu ya da sistemi izle), arayüz dili, varsayılan biçim ve JPEG/WebP/PDF kalitesi, dosya adı
   şablonu (`{date}`, `{mode}`, `{site}`, `{title}`), gecikme, geçmiş boyutu, ayar yedeği (JSON dosyasına dışa aktarma ve içe aktarma) ve
   varsayılanlara sıfırlama.
 - **Geçmiş**: yukarıya bakın.

@@ -13,7 +13,7 @@ const SHAPE_TOOLS = ['rect', 'ellipse', 'arrow', 'blur', 'highlight'];
 // Kalemde bundan yakın noktalar atlanır (görüntü pikseli)
 const PEN_STEP = 2;
 const HEAL_PREVIEW = 'rgba(247, 74, 135, 0.4)';
-const FORMATS = { png: { mime: 'image/png', ext: 'png' }, jpeg: { mime: 'image/jpeg', ext: 'jpg' }, webp: { mime: 'image/webp', ext: 'webp' } };
+const FORMATS = { png: { mime: 'image/png', ext: 'png' }, jpeg: { mime: 'image/jpeg', ext: 'jpg' }, webp: { mime: 'image/webp', ext: 'webp' }, pdf: { mime: 'application/pdf', ext: 'pdf' } };
 const HISTORY_LIMIT = 50;
 // Geri almada tutulan taban görüntülerin toplam pikseli (piksel başına 4 bayt, yaklaşık 400 MB)
 const HISTORY_PIXELS = 100000000;
@@ -759,6 +759,46 @@ function toBlob(format) {
     });
 }
 
+// Bölme yeri arayan işlev: y satırı bir öncekiyle aynıysa orada yazı ya da çizim kesilmez. Satırlar öbek öbek okunur.
+function blankRowFinder(source) {
+    const ROWS = 256;
+    const { width } = source;
+    const sctx = source.getContext('2d');
+    let from = 0;
+    let pixels = null;
+    return (y) => {
+        if (!pixels || y - 1 < from || y >= from + ROWS) {
+            from = Math.max(0, y - ROWS + 1);
+            pixels = new Uint32Array(sctx.getImageData(0, from, width, ROWS).data.buffer);
+        }
+        const row = (y - from) * width;
+        for (let x = 0; x < width; x++) {
+            if (pixels[row + x] !== pixels[row - width + x]) return false;
+        }
+        return true;
+    };
+}
+
+// Uzun görüntü A4 sayfalara bölünür; her sayfa ayarlardaki kalitede JPEG'dir
+async function toPdf() {
+    const source = exportCanvas();
+    const page = document.createElement('canvas');
+    page.width = source.width;
+    const pages = [];
+    for (const { y, height } of CapturePdf.planPages(source.width, source.height, blankRowFinder(source))) {
+        page.height = height;
+        const pctx = page.getContext('2d');
+        // JPEG saydamlık taşımaz; saydam yer siyah değil beyaz olur
+        pctx.fillStyle = '#ffffff';
+        pctx.fillRect(0, 0, page.width, height);
+        pctx.drawImage(source, 0, -y);
+        const blob = await new Promise((resolve) => page.toBlob(resolve, 'image/jpeg', settings.quality));
+        if (!blob) throw new Error(CaptureI18n.t('imageFailed'));
+        pages.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), width: page.width, height });
+    }
+    return new Blob([CapturePdf.build(pages)], { type: FORMATS.pdf.mime });
+}
+
 async function copy() {
     try {
         const blob = await toBlob(FORMATS.png);
@@ -777,7 +817,7 @@ async function download() {
     }
     const name = CaptureGeometry.fileName(settings.nameTemplate, state.mode || 'capture', new Date(), format.ext,
         { site: state.host, title: state.title });
-    const url = URL.createObjectURL(await toBlob(format));
+    const url = URL.createObjectURL(await (format === FORMATS.pdf ? toPdf() : toBlob(format)));
     try {
         const downloadId = await chrome.downloads.download({ url, filename: name, conflictAction: 'uniquify' });
         await CaptureStore.update(state.id, { downloadId });

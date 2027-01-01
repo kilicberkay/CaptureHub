@@ -25,7 +25,7 @@ ANNOTER
 
 ENREGISTRER ET RETROUVER
 
-- Copiez dans le presse-papiers ou enregistrez en PNG, JPEG ou WebP
+- Copiez dans le presse-papiers ou enregistrez en PNG, JPEG, WebP ou PDF
 - Historique consultable par titre et par site ; modifications enregistrées automatiquement
 - Délai facultatif de 3, 5 ou 10 secondes pour ouvrir d’abord un menu ou une infobulle
 - 15 langues d’interface, thème clair et sombre

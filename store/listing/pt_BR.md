@@ -25,7 +25,7 @@ ANOTE
 
 SALVE E ENCONTRE DEPOIS
 
-- Copie para a área de transferência ou salve como PNG, JPEG ou WebP
+- Copie para a área de transferência ou salve como PNG, JPEG, WebP ou PDF
 - Histórico pesquisável por título e site; as edições são salvas automaticamente
 - Atraso opcional de 3, 5 ou 10 segundos para abrir antes um menu ou uma dica
 - 15 idiomas de interface, tema claro e escuro

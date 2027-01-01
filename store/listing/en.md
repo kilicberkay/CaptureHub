@@ -31,7 +31,7 @@ MARK UP
 
 SAVE AND FIND AGAIN
 
-- Copy to the clipboard, or save as PNG, JPEG or WebP
+- Copy to the clipboard, or save as PNG, JPEG, WebP or PDF
 - Searchable history with page title and site; edits are saved automatically
 - Optional 3, 5 or 10 second delay to open a menu or tooltip first
 - 15 interface languages, light and dark theme

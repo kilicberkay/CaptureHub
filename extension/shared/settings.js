@@ -15,7 +15,7 @@ var CaptureSettings = (() => {
         theme: (v) => ['system', 'dark', 'light'].includes(v),
         // Bilinmeyen dil kodu zararsızdır: CaptureI18n onu İngilizceye düşürür
         uiLang: (v) => typeof v === 'string' && /^(auto|[a-z]{2}(_[A-Z]{2})?)$/.test(v),
-        format: (v) => ['png', 'jpeg', 'webp'].includes(v),
+        format: (v) => ['png', 'jpeg', 'webp', 'pdf'].includes(v),
         quality: (v) => typeof v === 'number' && v >= 0.5 && v <= 1,
         nameTemplate: (v) => typeof v === 'string' && v.length <= 120,
         delay: (v) => DELAYS.includes(v),
