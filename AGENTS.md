@@ -18,6 +18,8 @@ Görsel tema FillHub ile aynıdır (`extension/shared/ui.css`: tokenlar, Geist, 
   (`countdown`), `onInstalled` içinde `removeAll` + simge (`contexts: ['action']`) menüsü, `handleMenuClick`, `COMMAND_MODES`.
   Simge menüsünde Chrome en fazla 6 üst düzey öğe gösterir.
 - `extension/scripts/select.js`: sayfaya enjekte seçici (bölge: sürükle; öğe: tıkla). Mod `window.__capturehubMode` ile gelir.
+- `extension/scripts/sensitive.js` (`CaptureSensitive`): metinde e-posta, telefon, kart numarası bulur. Bulunan metin saklanmaz; kayda
+  yalnız tür ve yer (`found`) yazılır.
 - `extension/scripts/geometry.js` (`CaptureGeometry`): dikdörtgen, ölçek, kaydırma dilimleri, sabit öğe kuralı, shadow DOM
   taraması (`deepElements`, `elementAt`), geçici stil (`overrideStyle`), öğe
   isabet testi, tutamaç, numara, dosya adı şablonu. Tarayıcıda global, Node'da `module.exports`.
@@ -56,7 +58,7 @@ Görsel tema FillHub ile aynıdır (`extension/shared/ui.css`: tokenlar, Geist, 
 4. `npm run build` → `python3 -m zipfile -t dist/capturehub-<sürüm>.zip`.
 5. Elle: `chrome://extensions` → Paketlenmemiş yükle → `extension/`.
 
-Durum (1.5.0): `npm test` tam geçiyor (60 birim, 74 e2e; e2e yaklaşık 1,5 dk). Chromium: Playwright `chromium-1260`
+Durum (1.6.0): `npm test` tam geçiyor (66 birim, 79 e2e; e2e yaklaşık 1,5 dk). Chromium: Playwright `chromium-1260`
 (`~/.cache/ms-playwright`); Arch'ta çalışması için `nss nspr at-spi2-core libcups libxkbcommon libxcomposite libxdamage
 libxfixes libxrandr mesa cairo pango alsa-lib` gerekir. E2E'de simge sağ tık menüsü görsel olarak açılamaz
 (`handleMenuClick` doğrudan çağrılır); `downloads.show` dosya yöneticisini açtığı için tıklanmaz.

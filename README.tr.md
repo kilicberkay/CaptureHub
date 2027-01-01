@@ -153,6 +153,9 @@ yakalamasından önce bir menüyü ya da ipucunu açmanız için zaman tanır.
 - **Yakınlaştırma** %25–%400: Ctrl+tekerlek, + ve −, 0 sığdırır, 1 %100. Yakınlaştırma düğmesi oranı gösterir.
 - **Adres ve tarih**, kopyalanan ya da indirilen görüntünün altına sayfanın adresini (yalnız site ve yol) ve yakalama
   tarihini ekler.
+- Sayfada e-posta adresi, telefon ya da kart numarası görünüyorsa **Özel bilgiler** çıkar: kutuları gözden geçirin, açık kalmasını
+  istediklerinizi çıkarın, kalanları bulanıklaştırın. Görüntüyü siz de kontrol edin; resimlerin içindeki yazı bulunmaz.
+- **Çerçeve**, kopyalanan ya da indirilen görüntüyü boşluk, gölge ve yuvarlak köşelerle renkli bir arka plana koyar.
 - Araç çubuğu penceresindeki **Görsel aç**, yapıştırılan, sürüklenen ya da seçilen görseli aynı düzenleyicide açar.
 - **Kopyala** (`Ctrl+C`) panoya PNG koyar. **İndir** (`Ctrl+S`) dosya adı şablonunuzla PNG, JPEG, WebP ya da PDF (uzun yakalamalar A4 sayfalara bölünür) kaydeder.
 - **Düzenlemeler otomatik kaydedilir.** Geçmişten açtığınız yakalama bıraktığınız gibi gelir; **Orijinale dön**
@@ -209,6 +212,7 @@ Chrome 116 ya da daha yenisi veya Manifest V3 destekleyen başka bir Chromium ta
 | Tam sayfayı yakala | `Alt+Shift+F` | Pencere → *Tam sayfa* ya da simgeye sağ tık |
 | Bölge seç | `Alt+Shift+S` | Pencere → *Bölge seç* ya da simgeye sağ tık |
 | Öğe seç | `Alt+Shift+E` | Pencere → *Öğe seç* ya da simgeye sağ tık |
+| Son bölgeyi yeniden yakala | yok (atayabilirsiniz) | Pencere → *Son bölgeyi tekrarla* |
 | Geçmişi ya da ayarları aç | yok | Simgeye sağ tık → *Geçmiş* ya da *Ayarlar* |
 
 macOS'te kısayollar `Option+Shift+…` şeklindedir. Chrome bunları yalnızca uzantı kurulurken ve başka bir uzantı

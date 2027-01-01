@@ -37,5 +37,11 @@
   },
   "captureFailed": {
     "message": "キャプチャを開始できませんでした。"
+  },
+  "cmdRepeat": {
+    "message": "前回の範囲をもう一度キャプチャ"
+  },
+  "errNoRegion": {
+    "message": "このページで繰り返せる範囲がありません。先に範囲を選択してください。"
   }
 }

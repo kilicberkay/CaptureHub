@@ -110,5 +110,6 @@ async function renderRecent() {
     });
     const { delay } = await chrome.storage.local.get({ delay: CaptureSettings.DEFAULTS.delay });
     renderDelay(delay);
+    document.getElementById('repeat').hidden = !(await chrome.storage.local.get('lastRegion')).lastRegion;
     await renderRecent();
 })();

@@ -37,5 +37,11 @@
   },
   "captureFailed": {
     "message": "无法开始截图。"
+  },
+  "cmdRepeat": {
+    "message": "再次截取上次区域"
+  },
+  "errNoRegion": {
+    "message": "此页面没有可重复的区域。请先选择一个区域。"
   }
 }

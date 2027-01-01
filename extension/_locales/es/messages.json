@@ -37,5 +37,11 @@
   },
   "captureFailed": {
     "message": "No se pudo iniciar la captura."
+  },
+  "cmdRepeat": {
+    "message": "Capturar de nuevo la última región"
+  },
+  "errNoRegion": {
+    "message": "No hay una región anterior que repetir en esta página. Seleccione primero una región."
   }
 }

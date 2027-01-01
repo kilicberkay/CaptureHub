@@ -123,6 +123,8 @@ page it came from, so you can find it again.
   parent element, ↓ goes back, Enter captures. Elements taller than the screen are captured in full,
   also inside an area that scrolls on its own.
 
+**Repeat last region** in the popup captures the same area again without selecting it; you can also give it a shortcut.
+
 An optional **delay** (3, 5, or 10 seconds, counted down on the toolbar icon) gives you time to open a menu or a
 tooltip before a visible area or full page capture.
 
@@ -157,6 +159,9 @@ tooltip before a visible area or full page capture.
   name template.
 - **Address and date** adds the page address (site and path only) and the capture date below the copied or downloaded
   image.
+- **Private details** appears when the page showed e-mail addresses, phone numbers, or card numbers: review the boxes, leave
+  out any you want to keep visible, and pixelate the rest. Check the image yourself too; text inside pictures is not found.
+- **Frame** puts the copied or downloaded image on a colored background with padding, a shadow, and rounded corners.
 - **Open image** in the toolbar popup opens a pasted, dropped, or chosen image in the same editor.
 - **Edits are saved automatically.** Open a capture from the history and it comes back as you left it;
   **Revert to original** removes the edits. The original capture is always kept.
@@ -214,6 +219,7 @@ Requires Chrome 116 or newer, or another Chromium-based browser that supports Ma
 | Capture the full page | `Alt+Shift+F` | Popup → *Full page*, or right-click the toolbar icon |
 | Select a region | `Alt+Shift+S` | Popup → *Select region*, or right-click the toolbar icon |
 | Select an element | `Alt+Shift+E` | Popup → *Select element*, or right-click the toolbar icon |
+| Capture the last region again | none (you can assign one) | Popup → *Repeat last region* |
 | Open the history or the settings | none | Right-click the toolbar icon → *History* or *Settings* |
 
 On macOS the shortcuts are `Option+Shift+…`. Chrome assigns them only when the extension is installed and no other

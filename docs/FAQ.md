@@ -38,6 +38,12 @@ They stay in your browser, in the extension's local storage (IndexedDB). Nothing
 no network requests. The history keeps 10, 30, or 100 captures (your choice); older ones are deleted automatically.
 Removing the extension deletes all of them. See [PRIVACY.md](../PRIVACY.md).
 
+## Does CaptureHub find every private detail?
+
+No. It looks for e-mail addresses, phone numbers and card numbers in the page's own text. It does not read text inside
+pictures or videos, in frames from another site, or a number that the page splits into separate parts, and it does not
+look for names or street addresses. Check the image and cover the rest with the Pixelate tool.
+
 ## Why does CaptureHub need the "downloads" permission?
 
 To save files through Chrome's download manager and, when you choose **Show in folder** in the history, to open the

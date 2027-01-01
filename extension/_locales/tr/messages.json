@@ -37,5 +37,11 @@
   },
   "captureFailed": {
     "message": "Yakalama başlatılamadı."
+  },
+  "cmdRepeat": {
+    "message": "Son bölgeyi yeniden yakala"
+  },
+  "errNoRegion": {
+    "message": "Bu sayfada tekrarlanacak bir bölge yok. Önce bir bölge seçin."
   }
 }

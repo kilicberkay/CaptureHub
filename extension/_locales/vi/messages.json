@@ -37,5 +37,11 @@
   },
   "captureFailed": {
     "message": "Không thể bắt đầu chụp."
+  },
+  "cmdRepeat": {
+    "message": "Chụp lại vùng gần nhất"
+  },
+  "errNoRegion": {
+    "message": "Không có vùng trước đó để chụp lại trên trang này. Hãy chọn một vùng trước."
   }
 }

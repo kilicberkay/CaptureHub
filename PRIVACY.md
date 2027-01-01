@@ -14,8 +14,11 @@ designed so that your captures stay on your device.
 - **Opens images you choose.** An image you paste, drop or select is stored in the same local history, with its file name
   as the title. It is not uploaded. If you turn on **Address and date**, the site and path of the captured page and the
   capture date become part of the image you copy or download.
+- **Looks for private details on your device.** While it captures, CaptureHub searches the page text for e-mail addresses,
+  phone numbers and card numbers, so the editor can offer to pixelate them. Only their kind and position in the image are
+  stored with the capture, never the text. Nothing is pixelated until you confirm.
 - **Stores settings locally.** Your preferences (theme, language, export format, file name template, delay,
-  history limit, last annotation color and size) are kept in `chrome.storage.local` in your browser profile. A
+  history limit, last annotation color and size, frame, position and size of the last region) are kept in `chrome.storage.local` in your browser profile. A
   settings backup is a file you save and open yourself; it contains only these preferences, never captures.
 - **Keeps your edits and thumbnails locally.** Marks you add in the editor, the edited image when you crop, heal,
   rotate or resize, and a small thumbnail of each capture are stored in the same local IndexedDB storage, so a capture
@@ -29,8 +32,8 @@ designed so that your captures stay on your device.
   is stored without the page address and title, is not listed in the history, and is deleted when you close its editor tab
   (or at the next browser start if the browser closed first). Files you download stay where you saved them.
 - **Acts only when you ask.** CaptureHub captures a page when you choose a capture mode in its toolbar popup or in
-  the toolbar icon's right-click menu, or press a shortcut. It reads the page only to measure it, scroll it for full page captures, and draw the
-  selection overlay for region and element capture.
+  the toolbar icon's right-click menu, or press a shortcut. It reads the page only to measure it, scroll it for full page captures, look for private details as described
+  above, and draw the selection overlay for region and element capture.
 - **Exports are files you control.** Copying writes a PNG to your clipboard. Downloading saves a file where your
   browser puts downloads. Nothing is uploaded.
 

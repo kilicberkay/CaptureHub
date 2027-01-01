@@ -18,6 +18,7 @@
         <span class="text-strong">CaptureHub</span>
         <span id="info" class="meta"></span>
         <div class="actions">
+            <button id="revert" type="button" class="chip" data-i18n="revertOriginal" hidden>Revert to original</button>
             <label class="meta" for="format" data-i18n="formatLabel">Format</label>
             <select id="format" data-i18n-label="formatLabel" aria-label="Format">
                 <option value="png">PNG</option>
@@ -32,7 +33,7 @@
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9V3h6M17 11v6h-6M3 3l6 6M17 17l-6-6"/></svg>
             </button>
             <button id="stamp" type="button" class="chip" aria-pressed="false" data-i18n="stampLabel" data-i18n-title="stampHint">Address and date</button>
-            <button id="revert" type="button" class="chip" data-i18n="revertOriginal" hidden>Revert to original</button>
+            <button id="frameOpen" type="button" class="chip" aria-pressed="false" data-i18n="frameLabel">Frame</button>
             <button id="zoom" type="button" class="chip zoom" aria-pressed="false" data-i18n-title="zoomHint">100%</button>
             <button id="undo" type="button" class="chip" data-i18n="undo">Undo</button>
             <button id="redo" type="button" class="chip" data-i18n="redo">Redo</button>
@@ -107,6 +108,13 @@
             <button type="button" class="chip size" data-size="xl" aria-pressed="false">XL</button>
         </span>
 
+        <button id="findPrivate" type="button" class="chip" data-i18n-title="findHint" hidden></button>
+        <span id="reviewGroup" class="crop-group" hidden>
+            <span id="reviewList" class="review-list" role="group" data-i18n-label="findHint" aria-label="Private details"></span>
+            <button id="reviewApply" type="button" class="btn-brand"></button>
+            <button id="reviewCancel" type="button" class="chip" data-i18n="cropCancel">Cancel</button>
+        </span>
+
         <span id="cropGroup" class="crop-group" hidden>
             <button id="cropApply" type="button" class="btn-brand" data-i18n="cropApply">Apply crop</button>
             <button id="cropCancel" type="button" class="chip" data-i18n="cropCancel">Cancel</button>
@@ -128,6 +136,25 @@
     </section>
 
     <p id="status" class="status meta" role="status" aria-live="polite"></p>
+
+    <dialog id="frameDialog" class="dialog frame-dialog" aria-labelledby="frameTitle">
+        <form method="dialog">
+            <h2 id="frameTitle" class="dialog-title" data-i18n="frameLabel">Frame</h2>
+            <canvas id="framePreview" class="frame-preview" aria-hidden="true"></canvas>
+            <p class="meta" data-i18n="frameBackground">Background</p>
+            <div id="frameColors" class="group"></div>
+            <p class="meta" data-i18n="framePadding">Padding</p>
+            <div class="group">
+                <button type="button" class="chip size" data-padding="s">S</button>
+                <button type="button" class="chip size" data-padding="m">M</button>
+                <button type="button" class="chip size" data-padding="l">L</button>
+            </div>
+            <p id="frameNote" class="meta" role="status"></p>
+            <div class="dialog-actions">
+                <button type="submit" class="btn-brand" data-i18n="done">Done</button>
+            </div>
+        </form>
+    </dialog>
 
     <!-- Boyutlandırma: oran korunur; genişlik ya da yükseklik değişince diğeri hesaplanır -->
     <dialog id="resizeDialog" class="dialog" aria-labelledby="resizeTitle">

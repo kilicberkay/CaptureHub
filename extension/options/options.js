@@ -6,7 +6,7 @@ const LANGUAGE_NAMES = {
 };
 const MODE_KEYS = { visible: 'modeVisible', full: 'modeFull', region: 'modeRegion', element: 'modeElement', import: 'modeImport' };
 // Komut adları arayüz dilinde gösterilir (Chrome'un açıklaması tarayıcı dilindedir); sıra da buradan gelir
-const COMMAND_KEYS = { capture_visible: 'modeVisible', capture_full: 'modeFull', capture_region: 'modeRegion', capture_element: 'modeElement' };
+const COMMAND_KEYS = { capture_visible: 'modeVisible', capture_full: 'modeFull', capture_region: 'modeRegion', capture_element: 'modeElement', capture_repeat: 'modeRepeat' };
 // Boş bırakılan bağlantı gizlenir
 const LINKS = {
     privacy: 'https://github.com/kilicberkay/CaptureHub/blob/main/PRIVACY.md',
