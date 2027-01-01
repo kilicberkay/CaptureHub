@@ -11,6 +11,14 @@ test('paintOrder: büyüteç, kendisinden sonra gelen son bulanık alandan sonra
     assert.deepEqual(E.paintOrder([{ type: 'magnifier', id: 0 }, { type: 'rect', id: 1 }]).map((item) => item.id), [0, 1]);
 });
 
+test('paintOrder: büyütülmüş görüntünün üstüne çizilen bulanık alan büyüteçten sonra yeniden çizilir', () => {
+    const lens = { type: 'magnifier', id: 0, x1: 0, y1: 0, x2: 100, y2: 100 };
+    const over = { type: 'blur', id: 1, x1: 10, y1: 10, x2: 40, y2: 30 };
+    const away = { type: 'blur', id: 2, x1: 200, y1: 200, x2: 240, y2: 230 };
+    assert.deepEqual(E.paintOrder([lens, over, away]).map((item) => item.id), [1, 2, 0, 1]);
+    assert.deepEqual(E.paintOrder([over, away, lens]).map((item) => item.id), [1, 2, 0], 'önce gelen bulanık alan yinelenmez');
+});
+
 test('stackLayout: görüntüler alt alta, ortalı; sınırı aşarsa null', () => {
     const gap = E.STACK_GAP;
     assert.deepEqual(E.stackLayout([{ width: 400, height: 100 }, { width: 200, height: 50 }]), {

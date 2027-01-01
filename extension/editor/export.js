@@ -10,11 +10,18 @@ var CaptureExport = (() => {
     // Birleştirilen görüntülerin arası (piksel)
     const STACK_GAP = 16;
 
-    // Büyüteç, kendisinden sonra eklenen bulanık alanlardan sonra çizilir: gizlenen ayrıntıyı büyütüp göstermesin
+    // Büyüteç, kendisinden sonra eklenen bulanık alanlardan sonra çizilir: gizlenen ayrıntıyı büyütüp göstermesin.
+    // Büyütülmüş görüntünün üstüne denk gelen bulanık alan büyütecin altında kalmasın diye yeniden çizilir.
     function paintOrder(items) {
         const lastBlur = items.findLastIndex((item) => item.type === 'blur');
         const late = items.filter((item, i) => item.type === 'magnifier' && i < lastBlur);
-        return [...items.slice(0, lastBlur + 1).filter((item) => !late.includes(item)), ...late, ...items.slice(lastBlur + 1)];
+        const again = items.filter((item, i) => item.type === 'blur' && late.some((lens) => items.indexOf(lens) < i && overlap(lens, item)));
+        return [...items.slice(0, lastBlur + 1).filter((item) => !late.includes(item)), ...late, ...again, ...items.slice(lastBlur + 1)];
+    }
+
+    function overlap(first, second) {
+        const [a, b] = [CaptureGeometry.itemBounds(first), CaptureGeometry.itemBounds(second)];
+        return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
     }
 
     function paintItems(ctx, items) {
